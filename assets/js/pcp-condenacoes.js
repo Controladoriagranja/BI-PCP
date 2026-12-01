@@ -1,5 +1,19 @@
 "use strict";
 window.PcpCondenacoes=(()=>{
+ async function resilient(api,endpoint,params,options={}){
+  for(let attempt=0;;attempt++){
+   try{return await api(endpoint,params,options);}
+   catch(error){
+    if(error.name==='AbortError'||options.signal?.aborted||attempt>=1||![0,502,503,504].includes(error.status))throw error;
+    await new Promise((resolve,reject)=>{
+     const signal=options.signal,abort=()=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);reject(new DOMException('Consulta cancelada','AbortError'));};
+     const timer=setTimeout(()=>{signal?.removeEventListener('abort',abort);resolve();},600);
+     signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
+    });
+   }
+  }
+ }
+
  const esc=ApiScreen.escape,n=v=>v==null?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}),pct=v=>v==null?'—':n(v*100)+'%',day=v=>String(v||'').replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g,'$3/$2/$1');
  const supplierKey=row=>JSON.stringify([row.granja??null,row.fornecedor??null]);
  const supplierPair=key=>{const pair=JSON.parse(key);return {granja:pair[0],fornecedor:pair[1]};};
@@ -35,6 +49,7 @@ window.PcpCondenacoes=(()=>{
   select.value=select.value;
  }
  function create(api){
+  const transport=api;api=(endpoint,params,options)=>resilient(transport,endpoint,params,options);
   const el=document.createElement('dialog');el.className='cg-dialog cg-stops-dialog cg-cond-dialog';el.setAttribute('aria-label','Acompanhamento de condenações');
   el.innerHTML='<header class="cg-stops-header"><div><h2>Acompanhamento de condenações</h2><p class="cg-cond-context"></p></div><div class="cg-cond-actions"><button class="button cg-cond-back" hidden>Voltar ao resumo</button><button class="button cg-cond-close">Fechar</button></div></header><div class="cg-stops-body"><div class="cg-cond-toolbar"><div class="cg-cond-view-filter"><label>Visão <select id="cgCondVisao" class="cg-stops-view"><option value="10">Ave Nova — Geral</option><option value="1">Ave Nova — 1º turno</option><option value="2">Ave Nova — 2º turno</option><option value="111">Real Alimentos</option></select></label></div><div class="cg-cond-filters"><label>Grupo<select id="cgCondGrupo"><option value="">Todos</option></select></label><label>Condenação<select id="cgCondCausa"><option value="">Todas</option></select></label><label>Técnico<select id="cgCondTecnico"><option value="">Todos</option></select></label><label>Granja - Fornecedor<select id="cgCondFornecedor"><option value="">Todos</option></select></label></div></div><p class="cg-cond-status" role="status"></p><section class="cg-cond-summary"></section><section class="cg-cond-detail" hidden><h3></h3><div class="pcp-table-scroll cg-cond-rows"></div></section></div>';
   document.body.append(el);const view=el.querySelector('#cgCondVisao'),status=el.querySelector('.cg-cond-status'),summary=el.querySelector('.cg-cond-summary'),detail=el.querySelector('.cg-cond-detail');let context={},controller,generation=0,selected=null,activeGroup=null,page=1,cache=null,cacheKey='',moreBusy=false,detailTotal=0,detailLoaded=0,detailSort=null,detailDirection='desc',supplierDetail=null,openingKey='',history=[],mode='mensal',entryContext=null,entryView='geral';const weeklyCache=new Map();let detailRows=[];

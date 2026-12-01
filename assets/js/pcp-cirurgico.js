@@ -1,5 +1,13 @@
 "use strict";
 window.PcpCirurgico=(()=>{
+ // Use the previous calendar day in Sao Paulo, including month/year rollovers.
+ function referencePeriod(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(now);
+  const value=type=>Number(parts.find(p=>p.type===type).value);
+  const day=new Date(Date.UTC(value('year'),value('month')-1,value('day')-1));
+  return {year:day.getUTCFullYear(),month:day.getUTCMonth()+1};
+ }
+
  const esc=ApiScreen.escape,pct=v=>v==null?'—':(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
  const indicatorValue=(v,r)=>r?.unidade==='min'?(v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+' min'):pct(v);
  const stopReference=(r,blocks,keys)=>{if(r.unidade!=='min')return esc(indicatorValue(r.meta,r));const metas=blocks.map(b=>b.metas_paradas||r.metas_por_coluna||{}),values=[...new Set(metas.map(m=>m['1']??m['111']??30))];return values.length>1?'Conforme mês':esc(Number(values[0]).toLocaleString('pt-BR')+' min');};
@@ -331,7 +339,7 @@ window.PcpCirurgico=(()=>{
   return '<span class="cg-prod-weight" title="Peso Vivo para Rendimento"><span>Peso (kg)</span><strong>'+esc(Number.isFinite(value)?value.toLocaleString('pt-BR',{maximumFractionDigits:6}):'—')+'</strong></span>';
  }
  const productivityLegend='<div class="cg-prod-legend" aria-label="Referências de produtividade"><span><i class="cg-prod-dot cg-prod-dot-good" aria-hidden="true"></i>Dentro da referência</span><span><i class="cg-prod-dot cg-prod-dot-bad" aria-hidden="true"></i>Fora da referência</span></div>';
- function createProductivityMonthFilter(select,currentMonth=()=>new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',month:'numeric'}).format(new Date())){
+ function createProductivityMonthFilter(select,currentMonth=()=>String(referencePeriod().month)){
   let active=false,savedMonths='',month='',boundHost=null;
   const values=()=>PcpMulti.values(select.value).map(Number).filter(n=>Number.isInteger(n)&&n>=1&&n<=12).map(String);
   const choose=list=>list.length===1?list[0]:list.includes(currentMonth())?currentMonth():list.length?String(Math.max(...list.map(Number))):currentMonth();
@@ -566,7 +574,7 @@ window.PcpCirurgico=(()=>{
   }
   function periods(){
    const years=PcpMulti.values(fields.Ano.value),months=PcpMulti.values(fields.Mes.value);
-   const now=new Date(),yearNow=Number(now.toLocaleDateString('en',{timeZone:'America/Sao_Paulo',year:'numeric'})),monthNow=Number(now.toLocaleDateString('en',{timeZone:'America/Sao_Paulo',month:'numeric'}));
+   const {year:yearNow,month:monthNow}=referencePeriod();
    const available=(years.length?years:[...fields.Ano.options].map(o=>o.value)).map(Number).filter(year=>Number.isInteger(year)&&year>=1000&&year<=9999);
    const selected=months.map(Number).filter(month=>Number.isInteger(month)&&month>=1&&month<=12);
    if(!available.length)return [];
@@ -642,8 +650,8 @@ window.PcpCirurgico=(()=>{
   return {root,render,periods,monthlyHost};
  }
  function createProductivityMonthly(host,fields,getData,currentMonth=()=>{
-  const parts=new Intl.DateTimeFormat('en',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date());
-  return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;
+  const {year,month}=referencePeriod();
+  return year+'-'+String(month).padStart(2,'0');
  }){
   host.innerHTML='<p class="cg-production-notice" role="status" aria-live="polite"></p><div class="cg-monthly-scroll" tabindex="0" role="region" aria-label="Acumulado mensal por unidade e turno. Role verticalmente para consultar os meses e o total anual."></div>';
   const status=host.querySelector('p'),box=host.querySelector('.cg-monthly-scroll');
@@ -949,7 +957,7 @@ window.PcpCirurgico=(()=>{
   dialog.querySelector('.cg-dialog-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{if(!dialog.open){activeIndicator=null;graphFilters.closeAll();dialog.classList.remove('cg-maximized');const maximize=dialog.querySelector('#cgMaximizar');maximize.textContent='Maximizar';maximize.setAttribute('aria-pressed','false');if(document.fullscreenElement===dialog)document.exitFullscreen().catch(()=>{});}});dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))dialog.close();});
   dialog.querySelector('#cgMaximizar').onclick=()=>{graphFilters.closeAll();const expanded=dialog.classList.toggle('cg-maximized');const button=dialog.querySelector('#cgMaximizar');button.textContent=expanded?'Restaurar':'Maximizar';button.setAttribute('aria-pressed',String(expanded));if(expanded&&dialog.requestFullscreen){dialog.requestFullscreen().catch(()=>{});}else if(!expanded&&document.fullscreenElement===dialog){document.exitFullscreen().catch(()=>{});}requestAnimationFrame(()=>{lineChart?.resize();renderLine();});};
   const chartObserver=new ResizeObserver(()=>renderLine());chartObserver.observe(chartEl);
-  const now=new Date();fields.Ano.innerHTML='<option>'+now.getFullYear()+'</option>';fields.Mes.value=now.getMonth()+1;
+  const initialPeriod=referencePeriod();fields.Ano.innerHTML='<option>'+initialPeriod.year+'</option>';fields.Mes.value=initialPeriod.month;
   const overviewEntry=new URLSearchParams(location.search);let overviewPending=overviewEntry.has('indicador');
   if(overviewPending){
    const start=overviewEntry.get('data_inicio'),end=overviewEntry.get('data_fim');
@@ -1006,7 +1014,7 @@ window.PcpCirurgico=(()=>{
    finally{if(id===generation){loading=false;productivity.render();}}
   }
   document.getElementById('cgAtualizar').onclick=load;
-  fields.Ano.onchange=fields.Mes.onchange=()=>{yieldDayFilter=null;fields.Dia.value='';load();};fields.Dia.onchange=fields.Unidade.onchange=fields.Grupo.onchange=render;document.getElementById('cgLimpar').onclick=()=>{yieldDayFilter=null;fields.Grupo.value=fields.Unidade.value=fields.Dia.value='';fields.Ano.value=now.getFullYear();fields.Mes.value=now.getMonth()+1;if(indicatorMode==='produtividade'){fields.Unidade.value='10';fields.SemanaCheia.checked=false;monthly.resetPosition();}load();};
+  fields.Ano.onchange=fields.Mes.onchange=()=>{yieldDayFilter=null;fields.Dia.value='';load();};fields.Dia.onchange=fields.Unidade.onchange=fields.Grupo.onchange=render;document.getElementById('cgLimpar').onclick=()=>{yieldDayFilter=null;fields.Grupo.value=fields.Unidade.value=fields.Dia.value='';const period=referencePeriod();fields.Ano.value=period.year;fields.Mes.value=period.month;if(indicatorMode==='produtividade'){fields.Unidade.value='10';fields.SemanaCheia.checked=false;monthly.resetPosition();}load();};
   function refreshAutomatically(){if(indicatorMode==='rendimento'&&!document.hidden&&!loading)load();}
   setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);load();
  }

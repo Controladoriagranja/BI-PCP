@@ -77,7 +77,9 @@ def main():
     host.locator('input[value="1"]').uncheck()
     host.locator('.checkbox-multiselect-trigger').click()
     page.screenshot(path=str(OUT/f'historico-{width}.png'),full_page=True)
-    page.locator('.cg-annual-detail').click();page.wait_for_selector('.cg-dialog:not(.cg-annual-dialog)[open]')
+    assert page.locator('.cg-annual-detail').count()==0
+    page.locator('.cg-annual-close').click()
+    page.locator('#cgMensal [data-cg-indicator="1"]').click();page.wait_for_selector('.cg-dialog:not(.cg-annual-dialog)[open]')
     assert page.locator('.cg-annual-dialog[open]').count()==0
     page.locator('.cg-dialog:not(.cg-annual-dialog)[open] .cg-dialog-close').click()
     assert page.locator('#cgDiario').inner_text()==initial

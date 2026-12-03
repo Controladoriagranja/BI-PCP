@@ -21,21 +21,20 @@ window.PcpAnnualHistory=(()=>{
  function create(get){
   const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-annual-dialog';
   dialog.setAttribute('aria-labelledby','cgAnnualTitle');
-  dialog.innerHTML='<header class="cg-annual-header"><div><h2 id="cgAnnualTitle"></h2><p class="cg-annual-context"></p></div><div class="cg-annual-actions"><button type="button" class="cg-annual-detail">Ir para indicador →</button><button type="button" class="button cg-annual-close">Fechar</button></div></header><div class="cg-annual-body"><div class="cg-annual-filters"><label class="filter-field"><span>Unidade / Turno</span><select id="cgAnnualUnit"><option value="">Todos</option>'+Object.entries(columns).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label></div><p class="cg-annual-status" role="status"></p><div class="cg-annual-chart" role="img" aria-label="Histórico mensal do ano"></div><div class="cg-annual-scroll" tabindex="0" role="region" aria-label="Rolar histórico mensal para os lados" hidden><div></div></div><p class="cg-annual-formula"></p><p class="cg-annual-note">Meses sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros meses. Passe o mouse nos pontos para consultar os valores.</p></div>';
+  dialog.innerHTML='<header class="cg-annual-header"><div><h2 id="cgAnnualTitle"></h2><p class="cg-annual-context"></p></div><div class="cg-annual-actions"><button type="button" class="button cg-annual-close">Fechar</button></div></header><div class="cg-annual-body"><div class="cg-annual-filters"><label class="filter-field"><span>Unidade / Turno</span><select id="cgAnnualUnit"><option value="">Todos</option>'+Object.entries(columns).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label></div><p class="cg-annual-status" role="status"></p><div class="cg-annual-chart" role="img" aria-label="Histórico mensal do ano"></div><div class="cg-annual-scroll" tabindex="0" role="region" aria-label="Rolar histórico mensal para os lados" hidden><div></div></div><p class="cg-annual-formula"></p><p class="cg-annual-note">Meses sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros meses. Passe o mouse nos pontos para consultar os valores.</p></div>';
   document.body.append(dialog);
   const find=selector=>dialog.querySelector(selector),cache=new Map();
   PcpMulti.enhance(find('.cg-annual-filters'));
   const unitSelect=find('#cgAnnualUnit');
-  let controller=null,chart=null,generation=0,detail=null,resizeChart=null,renderCurrent=null;
+  let controller=null,chart=null,generation=0,resizeChart=null,renderCurrent=null;
   unitSelect.addEventListener('change',()=>renderCurrent?.());
   function clear(){unitSelect.pcpMulti.controller.closeAll();renderCurrent=null;generation++;controller?.abort();controller=null;chart?.dispose();chart=null;resizeChart=null;find('.cg-annual-chart').replaceChildren();}
   find('.cg-annual-close').onclick=()=>dialog.close();
-  find('.cg-annual-detail').onclick=()=>{const callback=detail;dialog.close();callback?.();};
   dialog.addEventListener('close',clear);
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{chart?.resize();resizeChart?.();});
-  async function open({indicator,years,keys,onIndicator,sourceVersion}){
-   clear();detail=onIndicator;
+  async function open({indicator,years,keys,sourceVersion}){
+   clear();
    const id=generation;controller=new AbortController();
    years=[...new Set(years.map(Number).filter(y=>Number.isInteger(y)&&y>=2020&&y<=2100))].sort((a,b)=>a-b);
    if(!years.length)return;

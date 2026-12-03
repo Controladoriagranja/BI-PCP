@@ -54,10 +54,12 @@ def main():
     assert not snapshot['overflow']
     assert page.locator('#cgAnnualUnitMulti').count()==0
     assert page.evaluate("Object.values(echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected).every(Boolean)")
-    # A legenda controla as séries e acompanha o filtro principal da página.
+    # A legenda altera apenas a janela; filtro e tabelas da página ficam intactos.
     for name in ['1º turno - AN','2º turno - AN']:
      page.evaluate("name=>echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).dispatchAction({type:'legendToggleSelect',name})",name)
-    page.wait_for_function("document.getElementById('cgUnidade').value==='10,111'")
+    page.wait_for_function("document.querySelector('.cg-annual-context').textContent==='2026 · Ave Nova - AN + Real Alimentos'")
+    assert page.evaluate("document.getElementById('cgUnidade').value")==''
+    assert page.locator('#cgDiario').inner_text()==initial
     assert 'Ave Nova - AN + Real Alimentos' in page.locator('.cg-annual-context').inner_text()
     layout=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series.filter(x=>['Ave Nova - AN','Real Alimentos'].includes(x.name));return [4,5,6].map(i=>s.map(x=>{const center=c.convertToPixel({yAxisIndex:0},x.data[i]);return x.labelLayout({dataIndex:i,rect:{x:100,width:10,y:center-5,height:10},labelRect:{height:16}}).y-center}))}""")
     assert layout[0][0]>0 and layout[0][1]<0
@@ -71,7 +73,6 @@ def main():
     page.locator('#cgMensal [data-cg-indicator="1"]').click();page.wait_for_selector('.cg-dialog:not(.cg-annual-dialog)[open]')
     assert page.locator('.cg-annual-dialog[open]').count()==0
     page.locator('.cg-dialog:not(.cg-annual-dialog)[open] .cg-dialog-close').click()
-    page.evaluate("const u=document.getElementById('cgUnidade');u.value='';u.dispatchEvent(new Event('change',{bubbles:true}));")
     assert page.locator('#cgDiario').inner_text()==initial
     # Restricao de unidade nao altera os valores mensais nem traz outro turno.
     page.evaluate("const u=document.getElementById('cgUnidade');u.value='111';u.dispatchEvent(new Event('change',{bubbles:true}));")

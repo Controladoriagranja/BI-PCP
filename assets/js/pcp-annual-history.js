@@ -30,7 +30,7 @@ window.PcpAnnualHistory=(()=>{
   dialog.addEventListener('close',clear);
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{chart?.resize();resizeChart?.();});
-  async function open({indicator,years,keys,sourceVersion,onUnitsChange}){
+  async function open({indicator,years,keys,sourceVersion}){
    clear();
    const id=generation;controller=new AbortController();
    years=[...new Set(years.map(Number).filter(y=>Number.isInteger(y)&&y>=2020&&y<=2100))].sort((a,b)=>a-b);
@@ -102,7 +102,6 @@ window.PcpAnnualHistory=(()=>{
     chart.on('legendselectchanged',event=>{
      activeKeys=Object.keys(columns).filter(key=>event.selected[columns[key]]!==false);
      if(!activeKeys.length)activeKeys=Object.keys(columns);
-     onUnitsChange?.([...activeKeys]);
      queueMicrotask(()=>{if(id===generation&&dialog.open)renderCurrent?.();});
     });
     };

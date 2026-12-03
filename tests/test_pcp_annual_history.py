@@ -85,11 +85,13 @@ def main():
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected['Real Alimentos']")
     assert page.evaluate("['1º turno - AN','2º turno - AN','Ave Nova - AN','Real Alimentos'].filter(n=>echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected[n]).length")==1
     assert page.locator('.cg-annual-context').inner_text()=='2026 · Real Alimentos'
-    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[3].data,count:s.length,meta:s.at(-1).data,style:s.at(-1).lineStyle.type}}""")
+    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[3].data,count:s.length,meta:s.at(-1).data,style:s.at(-1).lineStyle.type,step:s.at(-1).step,color:s.at(-1).lineStyle.color}}""")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[3].itemStyle.color")== '#b51f32'
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[3].label.position")== 'top'
     assert data['values']==[m*400+3 for m in range(1,12)]+[3]
     assert data['count']==5 and data['style']=='dashed'
+    assert data['step']=='middle' and data['color']=='#555555'
+    assert reference['lineStyle']['color']=='#bd7200'
     assert data['meta']==[sum(datetime.date(2026,m,d).weekday()!=6 for d in range(1,calendar.monthrange(2026,m)[1]+1))*30 for m in range(1,13)]
     bounds=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption(),s=o.series[3];const y=s.labelLayout({dataIndex:11,rect:{x:100,width:10,y:c.convertToPixel({yAxisIndex:0},3)-5,height:10},labelRect:{height:16}}).y;return {min:o.yAxis[0].min({min:0,max:4403}),y,bottom:c.getHeight()-45}}""")
     assert bounds['min']==0 and bounds['y']>=55 and bounds['y']+16<=bounds['bottom']

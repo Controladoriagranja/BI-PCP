@@ -42,7 +42,7 @@ window.PcpAnnualHistory=(()=>{
    find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
    find('.cg-annual-status').textContent='Carregando histórico…';
    find('.cg-annual-scroll').hidden=true;
-   find('.cg-annual-formula').textContent=indicator.unidade==='min'?'Minutos acumulados em cada mês. Linha tracejada: meta do mês completo, de segunda a sábado, sem domingos.':(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
+   find('.cg-annual-formula').textContent=indicator.unidade==='min'?'Minutos acumulados em cada mês. Linha tracejada em patamares: meta do mês completo, de segunda a sábado, sem domingos; varia com a quantidade de dias de cada mês.':(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
    if(!dialog.open)dialog.showModal();
    try{
     const yearParam=years.join(','),cacheKey=yearParam+'|'+String(sourceVersion||''),cached=cache.get(cacheKey);
@@ -95,13 +95,13 @@ window.PcpAnnualHistory=(()=>{
      for(const [daily,names]of groups){
       const name='Meta · '+(names.length>1?'Turnos / Real Alimentos':names[0])+' ('+value(daily,indicator)+'/dia)';
       const targets=data.periods.map(period=>{const [year,month]=period.split('-').map(Number),lastDay=new Date(year,month,0).getDate();let days=0;for(let d=1;d<=lastDay;d++)if(new Date(year,month-1,d).getDay()!==0)days++;return days*daily;});
-      references.push({name,targets,color:daily===60?'#168cff':'#8d7350'});
+      references.push({name,targets,color:daily===60?'#bd7200':'#555555'});
      }
     }else if(indicator.meta!=null&&Number.isFinite(Number(indicator.meta))){
      const meta=Number(indicator.meta),name=(indicator.ordem===16?'Meta':'Cirúrgico')+' · '+value(meta,indicator);
-     references.push({name,targets:data.periods.map(()=>meta),color:'#8d7350'});
+     references.push({name,targets:data.periods.map(()=>meta),color:'#bd7200'});
     }
-    for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},z:1});
+    for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,step:indicator.unidade==='min'?'middle':false,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},z:1});
     const legendSelected=Object.fromEntries(Object.entries(columns).map(([key,name])=>[name,activeKeys.includes(key)]));
     for(const ref of references)legendSelected[ref.name]=referenceSelected[ref.name]!==false;
     const visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),last=Math.max(0,labels.length-1),first=Math.max(0,labels.length-visible);

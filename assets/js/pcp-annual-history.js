@@ -9,11 +9,11 @@ window.PcpAnnualHistory=(()=>{
   return '<button type="button" class="cg-annual-button" data-cg-'+(mode==='diario'?'daily':'annual')+'="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
  const value=(v,indicator)=>v==null?'—':(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
- function seriesFor(payload,indicator,keys,years,mode='mensal'){
+ function seriesFor(payload,indicator,keys,years,mode='mensal',visibleKeys=keys){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
   const daily=mode==='diario';
   const index=new Map((daily?payload.dias||[]:payload.mensal||[]).map(row=>[daily?row.data:row.mes,row]));
-  const periods=daily?years.flatMap(year=>{const dates=[];for(let timestamp=Date.UTC(year,0,1);timestamp<Date.UTC(year+1,0,1);timestamp+=86400000){const day=new Date(timestamp).toISOString().slice(0,10);if(!payload.data_limite||day<=payload.data_limite)dates.push(day);}return dates;}):years.flatMap(year=>Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))).filter(month=>!limit||month<=limit);
+  const periods=daily?[...index.keys()].filter(day=>selected.has(day.slice(0,4))&&(!payload.data_limite||day<=payload.data_limite)&&visibleKeys.some(key=>{const raw=index.get(day)?.valores?.[key]?.[indicator.ordem-1];return raw!=null&&Number.isFinite(Number(raw));})).sort():years.flatMap(year=>Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))).filter(month=>!limit||month<=limit);
   return {periods,series:keys.filter(key=>columns[key]).map(key=>({key,name:columns[key],values:periods.map(month=>{
    const raw=index.get(month)?.valores?.[key]?.[indicator.ordem-1];
    return raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
@@ -45,7 +45,7 @@ window.PcpAnnualHistory=(()=>{
    find('.cg-annual-status').textContent='Carregando histórico…';
    find('.cg-annual-scroll').hidden=true;
    find('.cg-annual-chart').setAttribute('aria-label',daily?'Evolução diária':'Histórico mensal do ano');
-   find('.cg-annual-note').textContent=(daily?'Dias':'Meses')+' sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros períodos. Passe o mouse nos pontos para consultar os valores.';
+   find('.cg-annual-note').textContent=(daily?'Dias sem dados nas unidades selecionadas são ocultados; valores zero são mantidos.':'Meses sem base não são substituídos por zero.')+' Arraste a barra abaixo do gráfico para ver os outros períodos. Passe o mouse nos pontos para consultar os valores.';
    find('.cg-annual-formula').textContent=indicator.unidade==='min'?(daily?'Minutos de cada dia, com a meta diária em linha tracejada.':'Minutos acumulados em cada mês. Linha tracejada em patamares: meta do mês completo, de segunda a sábado, sem domingos; varia com a quantidade de dias de cada mês.'):(daily?'Mesmos valores diários da tabela, sem médias ou somas de percentuais.':indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
    if(!dialog.open)dialog.showModal();
    try{
@@ -70,7 +70,7 @@ window.PcpAnnualHistory=(()=>{
     renderCurrent=()=>{
     chart?.dispose();chart=null;
     find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
-    const data=seriesFor(payload,indicator,Object.keys(columns),years,mode),labels=data.periods.map(period=>daily?period.split('-').reverse().join('/'):period.slice(5)+'/'+period.slice(0,4));
+    const data=seriesFor(payload,indicator,Object.keys(columns),years,mode,activeKeys),labels=data.periods.map(period=>daily?period.split('-').reverse().join('/'):period.slice(5)+'/'+period.slice(0,4));
     const available=data.periods.filter((_,i)=>data.series.some(series=>activeKeys.includes(series.key)&&series.values[i]!=null)).length;
     find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+(daily?' dias com dados':' meses com dados'):'Sem base disponível para este ano.';
     chart=echarts.init(find('.cg-annual-chart'));

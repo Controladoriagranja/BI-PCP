@@ -44,10 +44,26 @@ def main():
     page.locator('#cgMensal [data-cg-annual="1"]').click()
     page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
     snapshot=page.evaluate("""()=>{const d=document.querySelector('.cg-annual-dialog'),c=echarts.getInstanceByDom(d.querySelector('.cg-annual-chart')),o=c.getOption();return {title:d.querySelector('h2').textContent,series:o.series.filter(s=>s.name.indexOf('Meta')!==0).map(s=>s.data),labels:o.xAxis[0].data,overflow:d.scrollWidth>d.clientWidth+2}}""")
-    assert len(snapshot['labels'])==12 and len(snapshot['series'])==4
-    assert abs(snapshot['series'][2][0]-.101)<1e-9
+    assert len(snapshot['labels'])==12 and len(snapshot['series'])==2
+    assert abs(snapshot['series'][0][0]-.101)<1e-9
     assert not snapshot['overflow']
     assert page.locator('.cg-annual-dialog').bounding_box()['height']<800 if width>700 else True
+    # O filtro inicia com Ave Nova e Real; turnos opcionais no mesmo componente.
+    host=page.locator('#cgAnnualUnitMulti')
+    host.locator('.checkbox-multiselect-trigger').click()
+    assert host.locator('input[value="10"]').is_checked()
+    assert host.locator('input[value="111"]').is_checked()
+    assert not host.locator('input[value="1"]').is_checked()
+    assert not host.locator('input[value="2"]').is_checked()
+    host.locator('input[value="1"]').check()
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.length")==3
+    host.locator('input[value="10"]').uncheck()
+    host.locator('input[value="111"]').uncheck()
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].data[0]")==.081
+    host.locator('input[value="10"]').check()
+    host.locator('input[value="111"]').check()
+    host.locator('input[value="1"]').uncheck()
+    host.locator('.checkbox-multiselect-trigger').click()
     page.screenshot(path=str(OUT/f'historico-{width}.png'),full_page=True)
     page.locator('.cg-annual-detail').click();page.wait_for_selector('.cg-dialog:not(.cg-annual-dialog)[open]')
     assert page.locator('.cg-annual-dialog[open]').count()==0
@@ -56,6 +72,10 @@ def main():
     # Restricao de unidade nao altera os valores mensais nem traz outro turno.
     page.evaluate("const u=document.getElementById('cgUnidade');u.value='111';u.dispatchEvent(new Event('change',{bubbles:true}));")
     page.locator('#cgMensal [data-cg-annual="15"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
+    # Abertura sempre padrao AN+Real; escolher apenas Real dentro da janela.
+    host.locator('.checkbox-multiselect-trigger').click()
+    host.locator('input[value="10"]').uncheck()
+    host.locator('.checkbox-multiselect-trigger').click()
     data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,targets:s[1].data}}""")
     assert data['values']==[m*10+3 for m in range(1,13)]
     assert data['targets']==[m*30 for m in range(1,13)]

@@ -22,11 +22,14 @@ window.PcpAnnualHistory=(()=>{
  function create(get){
   const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-annual-dialog';
   dialog.setAttribute('aria-labelledby','cgAnnualTitle');
-  dialog.innerHTML='<header class="cg-annual-header"><div><h2 id="cgAnnualTitle"></h2><p class="cg-annual-context"></p></div><div class="cg-annual-actions"><button type="button" class="cg-annual-detail">Ir para indicador →</button><button type="button" class="button cg-annual-close">Fechar</button></div></header><div class="cg-annual-body"><p class="cg-annual-status" role="status"></p><div class="cg-annual-chart" role="img" aria-label="Histórico mensal do ano"></div><div class="cg-annual-scroll" tabindex="0" role="region" aria-label="Rolar histórico mensal para os lados" hidden><div></div></div><p class="cg-annual-formula"></p><p class="cg-annual-note">Meses sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros meses. Passe o mouse nos pontos para consultar os valores.</p></div>';
+  dialog.innerHTML='<header class="cg-annual-header"><div><h2 id="cgAnnualTitle"></h2><p class="cg-annual-context"></p></div><div class="cg-annual-actions"><button type="button" class="cg-annual-detail">Ir para indicador →</button><button type="button" class="button cg-annual-close">Fechar</button></div></header><div class="cg-annual-body"><div class="cg-annual-filters"><label class="filter-field"><span>Unidade / Turno</span><select id="cgAnnualUnit"><option value="">Todos</option>'+Object.entries(columns).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label></div><p class="cg-annual-status" role="status"></p><div class="cg-annual-chart" role="img" aria-label="Histórico mensal do ano"></div><div class="cg-annual-scroll" tabindex="0" role="region" aria-label="Rolar histórico mensal para os lados" hidden><div></div></div><p class="cg-annual-formula"></p><p class="cg-annual-note">Meses sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros meses. Passe o mouse nos pontos para consultar os valores.</p></div>';
   document.body.append(dialog);
   const find=selector=>dialog.querySelector(selector),cache=new Map();
-  let controller=null,chart=null,generation=0,detail=null,resizeChart=null;
-  function clear(){generation++;controller?.abort();controller=null;chart?.dispose();chart=null;resizeChart=null;find('.cg-annual-chart').replaceChildren();}
+  PcpMulti.enhance(find('.cg-annual-filters'));
+  const unitSelect=find('#cgAnnualUnit');
+  let controller=null,chart=null,generation=0,detail=null,resizeChart=null,renderCurrent=null;
+  unitSelect.addEventListener('change',()=>renderCurrent?.());
+  function clear(){unitSelect.pcpMulti.controller.closeAll();renderCurrent=null;generation++;controller?.abort();controller=null;chart?.dispose();chart=null;resizeChart=null;find('.cg-annual-chart').replaceChildren();}
   find('.cg-annual-close').onclick=()=>dialog.close();
   find('.cg-annual-detail').onclick=()=>{const callback=detail;dialog.close();callback?.();};
   dialog.addEventListener('close',clear);
@@ -39,8 +42,9 @@ window.PcpAnnualHistory=(()=>{
    if(!years.length)return;
    keys=Object.keys(columns).filter(key=>keys.includes(key));
    if(!keys.length)return;
+   unitSelect.value='10,111';
    find('#cgAnnualTitle').textContent=indicator.nome+' · Histórico mensal';
-   find('.cg-annual-context').textContent=years.join(', ')+' · '+keys.map(key=>columns[key]).join(' + ');
+   find('.cg-annual-context').textContent=years.join(', ')+' · '+['10','111'].map(key=>columns[key]).join(' + ');
    find('.cg-annual-status').textContent='Carregando histórico…';
    find('.cg-annual-scroll').hidden=true;
    find('.cg-annual-formula').textContent=(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.')+(indicator.unidade==='min'?' Os minutos e as metas são os totais mensais da tabela.':'');
@@ -51,13 +55,17 @@ window.PcpAnnualHistory=(()=>{
     if(id!==generation||!dialog.open)return;
     if(!payload?.ok||!Array.isArray(payload.mensal))throw Error('Histórico indisponível.');
     cache.set(cacheKey,{at:Date.now(),data:payload});
-    const data=seriesFor(payload,indicator,keys,years),labels=data.periods.map(month=>month.slice(5)+'/'+month.slice(0,4));
+    renderCurrent=()=>{
+    chart?.dispose();chart=null;
+    const selected=PcpMulti.values(unitSelect.value),activeKeys=selected.length?selected:Object.keys(columns);
+    find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
+    const data=seriesFor(payload,indicator,activeKeys,years),labels=data.periods.map(month=>month.slice(5)+'/'+month.slice(0,4));
     const available=data.periods.filter((_,i)=>data.series.some(series=>series.values[i]!=null)).length;
     find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+' meses com dados':'Sem base disponível para este ano.';
     chart=echarts.init(find('.cg-annual-chart'));
     const palette=['#7c1c2b','#7961ad','#359b91','#168cff'];
     const series=data.series.flatMap((item,index)=>{
-     const name=data.series.length===1?indicator.nome:item.name,color=palette[index];
+     const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const targets=item.targets.filter(v=>v!=null),constant=targets.length===data.periods.length&&new Set(targets).size===1;
      const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:'top',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLayout:{hideOverlap:true}};
      if(!targets.length)return [line];
@@ -77,6 +85,8 @@ window.PcpAnnualHistory=(()=>{
      scroll.scrollLeft=scroll.scrollWidth;scroll.onscroll();
     };
     resizeChart();
+    };
+    renderCurrent();
    }catch(error){if(id!==generation||error.name==='AbortError')return;find('.cg-annual-status').textContent='Não foi possível consultar o histórico. Tente novamente.';}
   }
   return {open,clearCache:()=>cache.clear()};

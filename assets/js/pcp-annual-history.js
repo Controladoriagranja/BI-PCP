@@ -21,28 +21,25 @@ window.PcpAnnualHistory=(()=>{
  function create(get){
   const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-annual-dialog';
   dialog.setAttribute('aria-labelledby','cgAnnualTitle');
-  dialog.innerHTML='<header class="cg-annual-header"><div><h2 id="cgAnnualTitle"></h2><p class="cg-annual-context"></p></div><div class="cg-annual-actions"><button type="button" class="button cg-annual-close">Fechar</button></div></header><div class="cg-annual-body"><div class="cg-annual-filters"><label class="filter-field"><span>Unidade / Turno</span><select id="cgAnnualUnit"><option value="">Todos</option>'+Object.entries(columns).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label></div><p class="cg-annual-status" role="status"></p><div class="cg-annual-chart" role="img" aria-label="Histórico mensal do ano"></div><div class="cg-annual-scroll" tabindex="0" role="region" aria-label="Rolar histórico mensal para os lados" hidden><div></div></div><p class="cg-annual-formula"></p><p class="cg-annual-note">Meses sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros meses. Passe o mouse nos pontos para consultar os valores.</p></div>';
+  dialog.innerHTML='<header class="cg-annual-header"><div><h2 id="cgAnnualTitle"></h2><p class="cg-annual-context"></p></div><div class="cg-annual-actions"><button type="button" class="button cg-annual-close">Fechar</button></div></header><div class="cg-annual-body"><p class="cg-annual-status" role="status"></p><div class="cg-annual-chart" role="img" aria-label="Histórico mensal do ano"></div><div class="cg-annual-scroll" tabindex="0" role="region" aria-label="Rolar histórico mensal para os lados" hidden><div></div></div><p class="cg-annual-formula"></p><p class="cg-annual-note">Meses sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros meses. Passe o mouse nos pontos para consultar os valores.</p></div>';
   document.body.append(dialog);
   const find=selector=>dialog.querySelector(selector),cache=new Map();
-  PcpMulti.enhance(find('.cg-annual-filters'));
-  const unitSelect=find('#cgAnnualUnit');
   let controller=null,chart=null,generation=0,resizeChart=null,renderCurrent=null;
-  unitSelect.addEventListener('change',()=>renderCurrent?.());
-  function clear(){unitSelect.pcpMulti.controller.closeAll();renderCurrent=null;generation++;controller?.abort();controller=null;chart?.dispose();chart=null;resizeChart=null;find('.cg-annual-chart').replaceChildren();}
+  function clear(){renderCurrent=null;generation++;controller?.abort();controller=null;chart?.dispose();chart=null;resizeChart=null;find('.cg-annual-chart').replaceChildren();}
   find('.cg-annual-close').onclick=()=>dialog.close();
   dialog.addEventListener('close',clear);
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{chart?.resize();resizeChart?.();});
-  async function open({indicator,years,keys,sourceVersion}){
+  async function open({indicator,years,keys,sourceVersion,onUnitsChange}){
    clear();
    const id=generation;controller=new AbortController();
    years=[...new Set(years.map(Number).filter(y=>Number.isInteger(y)&&y>=2020&&y<=2100))].sort((a,b)=>a-b);
    if(!years.length)return;
    keys=Object.keys(columns).filter(key=>keys.includes(key));
    if(!keys.length)return;
-   unitSelect.value='10,111';
+   let activeKeys=keys;
    find('#cgAnnualTitle').textContent=indicator.nome+' · Histórico mensal';
-   find('.cg-annual-context').textContent=years.join(', ')+' · '+['10','111'].map(key=>columns[key]).join(' + ');
+   find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
    find('.cg-annual-status').textContent='Carregando histórico…';
    find('.cg-annual-scroll').hidden=true;
    find('.cg-annual-formula').textContent=indicator.unidade==='min'?'Minutos acumulados em cada mês, com os mesmos valores do acumulado mensal da tabela.':(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
@@ -68,17 +65,16 @@ window.PcpAnnualHistory=(()=>{
     for(const [key,entry]of cache)if(Date.now()-entry.at>=300000)cache.delete(key);
     renderCurrent=()=>{
     chart?.dispose();chart=null;
-    const selected=PcpMulti.values(unitSelect.value),activeKeys=selected.length?selected:Object.keys(columns);
     find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
-    const data=seriesFor(payload,indicator,activeKeys,years),labels=data.periods.map(month=>month.slice(5)+'/'+month.slice(0,4));
-    const available=data.periods.filter((_,i)=>data.series.some(series=>series.values[i]!=null)).length;
+    const data=seriesFor(payload,indicator,Object.keys(columns),years),labels=data.periods.map(month=>month.slice(5)+'/'+month.slice(0,4));
+    const available=data.periods.filter((_,i)=>data.series.some(series=>activeKeys.includes(series.key)&&series.values[i]!=null)).length;
     find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+' meses com dados':'Sem base disponível para este ano.';
     chart=echarts.init(find('.cg-annual-chart'));
     const palette=['#359b91','#7961ad','#168cff','#b51f32'];
     const series=data.series.map(item=>{
-     const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
+     const name=item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:item.key==='10'||item.key==='2'?'bottom':'top',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:false},labelLayout:params=>{
-      const peers=data.series.map(peer=>({key:peer.key,value:peer.values[params.dataIndex]})).filter(peer=>peer.value!=null).sort((a,b)=>b.value-a.value||Object.keys(columns).indexOf(a.key)-Object.keys(columns).indexOf(b.key));
+      const peers=data.series.filter(peer=>activeKeys.includes(peer.key)).map(peer=>({key:peer.key,value:peer.values[params.dataIndex]})).filter(peer=>peer.value!=null).sort((a,b)=>b.value-a.value||Object.keys(columns).indexOf(a.key)-Object.keys(columns).indexOf(b.key));
       const height=params.labelRect.height,gap=3,top=57,bottom=chart.getHeight()-47;
       const positions=peers.map((peer,rank)=>{
        const above=rank<Math.ceil(peers.length/2),level=above?rank:peers.length-1-rank;
@@ -93,7 +89,7 @@ window.PcpAnnualHistory=(()=>{
      return line;
     });
     const visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),last=Math.max(0,labels.length-1),first=Math.max(0,labels.length-visible);
-    chart.setOption({animation:false,textStyle:{fontFamily:'Geist, Arial, sans-serif'},legend:{top:4,type:'scroll',textStyle:{fontSize:11,color:'#666'}},grid:{left:80,right:65,top:55,bottom:45},tooltip:{trigger:'axis',valueFormatter:v=>value(v,indicator)},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,interval:0,hideOverlap:false}},yAxis:{type:'value',scale:true,min:extent=>Math.max(0,extent.min-Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12),max:extent=>extent.max+Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12,axisLabel:{fontSize:11,formatter:v=>value(v,indicator)},splitNumber:5,splitLine:{lineStyle:{color:'#e7e7e7'}}},dataZoom:[{type:'inside',disabled:true,xAxisIndex:0,filterMode:'none',startValue:first,endValue:last}],series,graphic:available?[]:[{type:'text',left:'center',top:'middle',style:{text:'Sem base disponível para este indicador no ano selecionado.',fill:'#756d68',fontSize:12}}]});
+    chart.setOption({animation:false,textStyle:{fontFamily:'Geist, Arial, sans-serif'},legend:{top:4,type:'scroll',selected:Object.fromEntries(Object.entries(columns).map(([key,name])=>[name,activeKeys.includes(key)])),textStyle:{fontSize:11,color:'#666'}},grid:{left:80,right:65,top:55,bottom:45},tooltip:{trigger:'axis',valueFormatter:v=>value(v,indicator)},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,interval:0,hideOverlap:false}},yAxis:{type:'value',scale:true,min:extent=>Math.max(0,extent.min-Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12),max:extent=>extent.max+Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12,axisLabel:{fontSize:11,formatter:v=>value(v,indicator)},splitNumber:5,splitLine:{lineStyle:{color:'#e7e7e7'}}},dataZoom:[{type:'inside',disabled:true,xAxisIndex:0,filterMode:'none',startValue:first,endValue:last}],series,graphic:available?[]:[{type:'text',left:'center',top:'middle',style:{text:'Sem base disponível para este indicador no ano selecionado.',fill:'#756d68',fontSize:12}}]});
     resizeChart=()=>{
      const scroll=find('.cg-annual-scroll'),visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),span=Math.max(0,labels.length-visible);
      scroll.hidden=span===0;
@@ -103,6 +99,12 @@ window.PcpAnnualHistory=(()=>{
      scroll.scrollLeft=scroll.scrollWidth;scroll.onscroll();
     };
     resizeChart();
+    chart.on('legendselectchanged',event=>{
+     activeKeys=Object.keys(columns).filter(key=>event.selected[columns[key]]!==false);
+     if(!activeKeys.length)activeKeys=Object.keys(columns);
+     onUnitsChange?.([...activeKeys]);
+     queueMicrotask(()=>{if(id===generation&&dialog.open)renderCurrent?.();});
+    });
     };
     renderCurrent();
    }catch(error){if(id!==generation||error.name==='AbortError')return;find('.cg-annual-status').textContent='Não foi possível consultar o histórico. Tente novamente.';}

@@ -9,11 +9,11 @@ window.PcpAnnualHistory=(()=>{
   return '<button type="button" class="cg-annual-button" data-cg-'+(mode==='diario'?'daily':'annual')+'="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
  const value=(v,indicator)=>v==null?'—':(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
- function seriesFor(payload,indicator,keys,years,mode='mensal',days=[]){
+ function seriesFor(payload,indicator,keys,years,mode='mensal'){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
   const daily=mode==='diario';
   const index=new Map((daily?payload.dias||[]:payload.mensal||[]).map(row=>[daily?row.data:row.mes,row]));
-  const periods=daily?[...index.keys()].filter(day=>(!payload.data_limite||day<=payload.data_limite)&&(!days.length||days.includes(day))).sort():years.flatMap(year=>Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))).filter(month=>!limit||month<=limit);
+  const periods=daily?years.flatMap(year=>{const dates=[];for(let timestamp=Date.UTC(year,0,1);timestamp<Date.UTC(year+1,0,1);timestamp+=86400000){const day=new Date(timestamp).toISOString().slice(0,10);if(!payload.data_limite||day<=payload.data_limite)dates.push(day);}return dates;}):years.flatMap(year=>Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))).filter(month=>!limit||month<=limit);
   return {periods,series:keys.filter(key=>columns[key]).map(key=>({key,name:columns[key],values:periods.map(month=>{
    const raw=index.get(month)?.valores?.[key]?.[indicator.ordem-1];
    return raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
@@ -31,7 +31,7 @@ window.PcpAnnualHistory=(()=>{
   dialog.addEventListener('close',clear);
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{chart?.resize();resizeChart?.();});
-  async function open({indicator,years,keys,sourceVersion,mode='mensal',sourceData,days=[]}){
+  async function open({indicator,years,keys,sourceVersion,mode='mensal'}){
    clear();
    const daily=mode==='diario';
    const id=generation;controller=new AbortController();
@@ -50,8 +50,8 @@ window.PcpAnnualHistory=(()=>{
    if(!dialog.open)dialog.showModal();
    try{
     const yearParam=years.join(','),cacheKey=yearParam+'|'+String(sourceVersion||''),cached=cache.get(cacheKey);
-    let payload=daily?sourceData:cached&&Date.now()-cached.at<300000?cached.data:null;
-    if(!payload&&!daily){
+    let payload=cached&&Date.now()-cached.at<300000?cached.data:null;
+    if(!payload){
      for(let attempt=0;attempt<2;attempt++){
       try{
        const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
@@ -65,12 +65,12 @@ window.PcpAnnualHistory=(()=>{
     }
     if(id!==generation||!dialog.open)return;
     if(!payload?.ok||!Array.isArray(daily?payload.dias:payload.mensal))throw Error('Histórico indisponível.');
-    if(!daily&&(!cached||cached.data!==payload))cache.set(cacheKey,{at:Date.now(),data:payload});
+    if(!cached||cached.data!==payload)cache.set(cacheKey,{at:Date.now(),data:payload});
     for(const [key,entry]of cache)if(Date.now()-entry.at>=300000)cache.delete(key);
     renderCurrent=()=>{
     chart?.dispose();chart=null;
     find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
-    const data=seriesFor(payload,indicator,Object.keys(columns),years,mode,days),labels=data.periods.map(period=>daily?period.split('-').reverse().join('/'):period.slice(5)+'/'+period.slice(0,4));
+    const data=seriesFor(payload,indicator,Object.keys(columns),years,mode),labels=data.periods.map(period=>daily?period.split('-').reverse().join('/'):period.slice(5)+'/'+period.slice(0,4));
     const available=data.periods.filter((_,i)=>data.series.some(series=>activeKeys.includes(series.key)&&series.values[i]!=null)).length;
     find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+(daily?' dias com dados':' meses com dados'):'Sem base disponível para este ano.';
     chart=echarts.init(find('.cg-annual-chart'));

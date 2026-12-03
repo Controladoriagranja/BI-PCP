@@ -16,6 +16,7 @@ window.apiGet=async(endpoint,params={},options={})=>{
  if(endpoint==='/api/pcp/comparativo/cirurgico-geral'){
   if(String(params.mes||'').split(',').length===12)window.annualRequests=(window.annualRequests||0)+1;
   response.indicadores=[{ordem:1,nome:'Família Asa + Volta',meta:.0883},{ordem:11,nome:'% Cond (Tot+Par Quilos)',meta:.03,sentido:'menor'},{ordem:15,nome:'Paradas de produção (min)',unidade:'min',meta:30},{ordem:16,nome:'Aderência ao plano',meta:.85}];
+  if(String(params.mes||'').split(',').length===12){const sample=response.dias[0];response.dias=['2026-01-05','2026-06-15','2026-12-02'].map(data=>({...sample,data}));window.annualPayload=response;}
   response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[(key==='111'&&m==='6'?.09:.08+Number(m)/1000+i/100),...Array(9).fill(null),.03,...Array(3).fill(null),(m==='12'?(i===2?0:3):Number(m)*400+i),m==='7'?null:.5+Number(m)/100]]))}));
  }
  if(endpoint==='/api/pcp/comparativo/cirurgico-geral'&&String(params.mes||'').split(',').length!==12)window.dailyPayload=response;
@@ -83,8 +84,9 @@ def main():
     page.locator('#cgDiario [data-cg-daily="1"]').click()
     page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('dias com dados')")
     assert 'Evolução diária' in page.locator('#cgAnnualTitle').inner_text()
-    daily=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption();return {labels:o.xAxis[0].data,values:o.series[2].data,expected:window.dailyPayload.dias.filter(r=>r.data<=window.dailyPayload.data_limite).sort((a,b)=>a.data.localeCompare(b.data)).map(r=>r.valores['10'][0])}}""")
-    assert daily['values']==daily['expected'] and len(daily['labels'])>0
+    daily=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption();return {labels:o.xAxis[0].data,values:o.series[2].data,expected:window.annualPayload.dias.filter(r=>r.data<=window.annualPayload.data_limite).sort((a,b)=>a.data.localeCompare(b.data)).map(r=>r.valores['10'][0])}}""")
+    assert [v for v in daily['values'] if v is not None]==daily['expected']
+    assert daily['labels'][0]=='01/01/2026' and daily['labels'][-1]=='02/12/2026' and len(daily['labels'])==336
     page.screenshot(path=str(OUT/f'evolucao-diaria-{width}.png'),full_page=True)
     page.locator('.cg-annual-close').click()
     assert page.locator('#cgDiario').inner_text()==initial
@@ -117,8 +119,8 @@ def main():
     page.locator('#cgDiario [data-cg-daily="15"]').click()
     page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('dias com dados')")
     detail=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption();return {labels:o.xAxis[0].data,meta:o.series.at(-1).data,selected:o.legend[0].selected}}""")
-    assert detail['labels']==['/'.join(reversed(selected_day.split('-')))]
-    assert detail['meta']==[30] and detail['selected']['Real Alimentos']
+    assert detail['labels'][0]=='01/01/2026' and detail['labels'][-1]=='02/12/2026' and len(detail['labels'])==336
+    assert detail['meta']==[30]*336 and detail['selected']['Real Alimentos']
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.at(-1).markLine.data[0].yAxis")==30
     # Escape fecha modal e descarta o grafico.
     page.keyboard.press('Escape');assert page.locator('.cg-annual-dialog[open]').count()==0

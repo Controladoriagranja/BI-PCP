@@ -52,6 +52,7 @@ def main():
 
     assert abs(snapshot['series'][0][0]-.101)<1e-9
     assert not snapshot['overflow']
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.label.position)")==['bottom','top']
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.itemStyle.color)")==['#168cff','#b51f32']
     assert page.locator('.cg-annual-dialog').bounding_box()['height']<800 if width>700 else True
     # O filtro inicia com Ave Nova e Real; turnos opcionais no mesmo componente.
@@ -84,6 +85,7 @@ def main():
     host.locator('.checkbox-multiselect-trigger').click()
     data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,targets:s[1].data}}""")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].itemStyle.color")== '#b51f32'
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].label.position")== 'top'
     assert data['values']==[m*10+3 for m in range(1,13)]
     assert data['targets']==[sum(datetime.date(2026,m,d).weekday()!=6 for d in range(1,calendar.monthrange(2026,m)[1]+1))*30 for m in range(1,13)]
     page.locator('.cg-annual-close').click()

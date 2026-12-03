@@ -87,7 +87,7 @@ window.PcpAnnualHistory=(()=>{
     const series=data.series.flatMap((item,index)=>{
      const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const targets=item.targets.filter(v=>v!=null),constant=targets.length===data.periods.length&&new Set(targets).size===1;
-     const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:index%2===0?'top':'bottom',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:false},labelLayout:{hideOverlap:false,moveOverlap:'shiftY'}};
+     const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:item.key==='10'||item.key==='2'?'bottom':'top',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:false},labelLayout:{hideOverlap:false,moveOverlap:'shiftY'}};
      if(!targets.length)return [line];
      // One shared constant goal is drawn once; variable monthly goals retain their unit.
      if(constant&&index===0)line.markLine={symbol:'none',lineStyle:{color:'#ac8642',type:'dashed'},label:{formatter:'Meta '+value(targets[0],indicator),position:'insideEndTop'},data:[{yAxis:targets[0]}]};

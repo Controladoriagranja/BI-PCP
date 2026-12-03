@@ -14,6 +14,7 @@ const originalApi=apiGet;
 window.apiGet=async(endpoint,params={},options={})=>{
  const response=await originalApi(endpoint,params,options);
  if(endpoint==='/api/pcp/comparativo/cirurgico-geral'){
+  if(String(params.mes||'').split(',').length===12)window.annualRequests=(window.annualRequests||0)+1;
   response.indicadores=[{ordem:1,nome:'Família Asa + Volta',meta:.0883},{ordem:11,nome:'% Cond (Tot+Par Quilos)',meta:.03,sentido:'menor'},{ordem:15,nome:'Paradas de produção (min)',unidade:'min',meta:30},{ordem:16,nome:'Aderência ao plano',meta:.85}];
   response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[.08+Number(m)/1000+i/100,...Array(9).fill(null),.03,...Array(3).fill(null),Number(m)*10+i,m==='7'?null:.5+Number(m)/100]]))}));
  }
@@ -88,6 +89,8 @@ def main():
     page.locator('.cg-annual-close').click()
     page.locator('#cgMensal [data-cg-annual="16"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].data[6]") is None
+    assert page.evaluate('window.annualRequests')==1, 'Trocar indicador ou unidade não deve repetir a consulta anual'
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.filter(s=>!s.name.startsWith('Meta')).every(s=>s.labelLine.show===false)")
     # Escape fecha modal e descarta o grafico.
     page.keyboard.press('Escape');assert page.locator('.cg-annual-dialog[open]').count()==0
     assert not errors,errors

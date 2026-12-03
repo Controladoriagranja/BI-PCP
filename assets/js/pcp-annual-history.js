@@ -42,7 +42,7 @@ window.PcpAnnualHistory=(()=>{
   dialog.addEventListener('close',clear);
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{chart?.resize();resizeChart?.();});
-  async function open({indicator,years,keys,onIndicator}){
+  async function open({indicator,years,keys,onIndicator,sourceVersion}){
    clear();detail=onIndicator;
    const id=generation;controller=new AbortController();
    years=[...new Set(years.map(Number).filter(y=>Number.isInteger(y)&&y>=2020&&y<=2100))].sort((a,b)=>a-b);
@@ -57,11 +57,24 @@ window.PcpAnnualHistory=(()=>{
    find('.cg-annual-formula').textContent=(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.')+(indicator.unidade==='min'?' Minutos acumulados no mês; meta do mês completo, de segunda a sábado (Ave Nova: 60 min/dia; turnos e Real: 30 min/dia).':'');
    if(!dialog.open)dialog.showModal();
    try{
-    const cacheKey=years.join(','),cached=cache.get(cacheKey);
-    const payload=cached&&Date.now()-cached.at<60000?cached.data:await get('/api/pcp/comparativo/cirurgico-geral',{ano:cacheKey,mes:months},{silent:true,signal:controller.signal});
+    const yearParam=years.join(','),cacheKey=yearParam+'|'+String(sourceVersion||''),cached=cache.get(cacheKey);
+    let payload=cached&&Date.now()-cached.at<300000?cached.data:null;
+    if(!payload){
+     for(let attempt=0;attempt<2;attempt++){
+      try{
+       const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
+       payload=await get('/api/pcp/comparativo/cirurgico-geral',{ano:yearParam,mes:months},{silent:true,signal});break;
+      }catch(error){
+       if(id!==generation||controller?.signal.aborted)throw error;
+       if(attempt||error.status===401||error.status===403||error.status===422)throw error;
+       find('.cg-annual-status').textContent='Reconectando ao serviço de dados…';
+      }
+     }
+    }
     if(id!==generation||!dialog.open)return;
     if(!payload?.ok||!Array.isArray(payload.mensal))throw Error('Histórico indisponível.');
-    cache.set(cacheKey,{at:Date.now(),data:payload});
+    if(!cached||cached.data!==payload)cache.set(cacheKey,{at:Date.now(),data:payload});
+    for(const [key,entry]of cache)if(Date.now()-entry.at>=300000)cache.delete(key);
     renderCurrent=()=>{
     chart?.dispose();chart=null;
     const selected=PcpMulti.values(unitSelect.value),activeKeys=selected.length?selected:Object.keys(columns);
@@ -74,7 +87,7 @@ window.PcpAnnualHistory=(()=>{
     const series=data.series.flatMap((item,index)=>{
      const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const targets=item.targets.filter(v=>v!=null),constant=targets.length===data.periods.length&&new Set(targets).size===1;
-     const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:index%2===0?'top':'bottom',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:true,lineStyle:{color,width:1}},labelLayout:{hideOverlap:false,moveOverlap:'shiftY'}};
+     const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:index%2===0?'top':'bottom',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:false},labelLayout:{hideOverlap:false,moveOverlap:'shiftY'}};
      if(!targets.length)return [line];
      // One shared constant goal is drawn once; variable monthly goals retain their unit.
      if(constant&&index===0)line.markLine={symbol:'none',lineStyle:{color:'#ac8642',type:'dashed'},label:{formatter:'Meta '+value(targets[0],indicator),position:'insideEndTop'},data:[{yAxis:targets[0]}]};

@@ -63,7 +63,7 @@ window.PcpAnnualHistory=(()=>{
     const available=data.periods.filter((_,i)=>data.series.some(series=>series.values[i]!=null)).length;
     find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+' meses com dados':'Sem base disponível para este ano.';
     chart=echarts.init(find('.cg-annual-chart'));
-    const palette=['#7c1c2b','#7961ad','#359b91','#168cff'];
+    const palette=['#359b91','#7961ad','#168cff','#b51f32'];
     const series=data.series.flatMap((item,index)=>{
      const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const targets=item.targets.filter(v=>v!=null),constant=targets.length===data.periods.length&&new Set(targets).size===1;

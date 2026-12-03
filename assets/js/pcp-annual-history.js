@@ -4,15 +4,16 @@ window.PcpAnnualHistory=(()=>{
  const months=Array.from({length:12},(_,i)=>i+1).join(',');
  const icon='<svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 2v15h15M5 12l4-5 4 3 4-7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  const esc=value=>ApiScreen.escape(value);
- function button(indicator){
-  const label='Ver histórico mensal do ano: '+indicator.nome;
-  return '<button type="button" class="cg-annual-button" data-cg-annual="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
+ function button(indicator,mode='mensal'){
+  const label=(mode==='diario'?'Ver evolução diária: ':'Ver histórico mensal do ano: ')+indicator.nome;
+  return '<button type="button" class="cg-annual-button" data-cg-'+(mode==='diario'?'daily':'annual')+'="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
  const value=(v,indicator)=>v==null?'—':(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
- function seriesFor(payload,indicator,keys,years){
+ function seriesFor(payload,indicator,keys,years,mode='mensal',days=[]){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
-  const index=new Map((payload.mensal||[]).map(row=>[row.mes,row]));
-  const periods=years.flatMap(year=>Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))).filter(month=>!limit||month<=limit);
+  const daily=mode==='diario';
+  const index=new Map((daily?payload.dias||[]:payload.mensal||[]).map(row=>[daily?row.data:row.mes,row]));
+  const periods=daily?[...index.keys()].filter(day=>(!payload.data_limite||day<=payload.data_limite)&&(!days.length||days.includes(day))).sort():years.flatMap(year=>Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'))).filter(month=>!limit||month<=limit);
   return {periods,series:keys.filter(key=>columns[key]).map(key=>({key,name:columns[key],values:periods.map(month=>{
    const raw=index.get(month)?.valores?.[key]?.[indicator.ordem-1];
    return raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
@@ -30,24 +31,27 @@ window.PcpAnnualHistory=(()=>{
   dialog.addEventListener('close',clear);
   dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();});
   window.addEventListener('resize',()=>{chart?.resize();resizeChart?.();});
-  async function open({indicator,years,keys,sourceVersion}){
+  async function open({indicator,years,keys,sourceVersion,mode='mensal',sourceData,days=[]}){
    clear();
+   const daily=mode==='diario';
    const id=generation;controller=new AbortController();
    years=[...new Set(years.map(Number).filter(y=>Number.isInteger(y)&&y>=2020&&y<=2100))].sort((a,b)=>a-b);
    if(!years.length)return;
    keys=Object.keys(columns).filter(key=>keys.includes(key));
    if(!keys.length)return;
    let activeKeys=keys;const referenceSelected={};
-   find('#cgAnnualTitle').textContent=indicator.nome+' · Histórico mensal';
+   find('#cgAnnualTitle').textContent=indicator.nome+(daily?' · Evolução diária':' · Histórico mensal');
    find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
    find('.cg-annual-status').textContent='Carregando histórico…';
    find('.cg-annual-scroll').hidden=true;
-   find('.cg-annual-formula').textContent=indicator.unidade==='min'?'Minutos acumulados em cada mês. Linha tracejada em patamares: meta do mês completo, de segunda a sábado, sem domingos; varia com a quantidade de dias de cada mês.':(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
+   find('.cg-annual-chart').setAttribute('aria-label',daily?'Evolução diária':'Histórico mensal do ano');
+   find('.cg-annual-note').textContent=(daily?'Dias':'Meses')+' sem base não são substituídos por zero. Arraste a barra abaixo do gráfico para ver os outros períodos. Passe o mouse nos pontos para consultar os valores.';
+   find('.cg-annual-formula').textContent=indicator.unidade==='min'?(daily?'Minutos de cada dia, com a meta diária em linha tracejada.':'Minutos acumulados em cada mês. Linha tracejada em patamares: meta do mês completo, de segunda a sábado, sem domingos; varia com a quantidade de dias de cada mês.'):(daily?'Mesmos valores diários da tabela, sem médias ou somas de percentuais.':indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
    if(!dialog.open)dialog.showModal();
    try{
     const yearParam=years.join(','),cacheKey=yearParam+'|'+String(sourceVersion||''),cached=cache.get(cacheKey);
-    let payload=cached&&Date.now()-cached.at<300000?cached.data:null;
-    if(!payload){
+    let payload=daily?sourceData:cached&&Date.now()-cached.at<300000?cached.data:null;
+    if(!payload&&!daily){
      for(let attempt=0;attempt<2;attempt++){
       try{
        const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
@@ -60,15 +64,15 @@ window.PcpAnnualHistory=(()=>{
      }
     }
     if(id!==generation||!dialog.open)return;
-    if(!payload?.ok||!Array.isArray(payload.mensal))throw Error('Histórico indisponível.');
-    if(!cached||cached.data!==payload)cache.set(cacheKey,{at:Date.now(),data:payload});
+    if(!payload?.ok||!Array.isArray(daily?payload.dias:payload.mensal))throw Error('Histórico indisponível.');
+    if(!daily&&(!cached||cached.data!==payload))cache.set(cacheKey,{at:Date.now(),data:payload});
     for(const [key,entry]of cache)if(Date.now()-entry.at>=300000)cache.delete(key);
     renderCurrent=()=>{
     chart?.dispose();chart=null;
     find('.cg-annual-context').textContent=years.join(', ')+' · '+activeKeys.map(key=>columns[key]).join(' + ');
-    const data=seriesFor(payload,indicator,Object.keys(columns),years),labels=data.periods.map(month=>month.slice(5)+'/'+month.slice(0,4));
+    const data=seriesFor(payload,indicator,Object.keys(columns),years,mode,days),labels=data.periods.map(period=>daily?period.split('-').reverse().join('/'):period.slice(5)+'/'+period.slice(0,4));
     const available=data.periods.filter((_,i)=>data.series.some(series=>activeKeys.includes(series.key)&&series.values[i]!=null)).length;
-    find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+' meses com dados':'Sem base disponível para este ano.';
+    find('.cg-annual-status').textContent=labels.length?labels[0]+' a '+labels.at(-1)+' · '+available+(daily?' dias com dados':' meses com dados'):'Sem base disponível para este ano.';
     chart=echarts.init(find('.cg-annual-chart'));
     const palette=['#359b91','#7961ad','#168cff','#b51f32'];
     const series=data.series.map(item=>{
@@ -92,16 +96,16 @@ window.PcpAnnualHistory=(()=>{
     if(indicator.unidade==='min'){
      const groups=new Map();
      for(const key of activeKeys){const daily=Number(indicator.metas_por_coluna?.[key]??(key==='10'?60:indicator.meta));if(Number.isFinite(daily)&&daily>=0){if(!groups.has(daily))groups.set(daily,[]);groups.get(daily).push(columns[key]);}}
-     for(const [daily,names]of groups){
-      const name='Meta · '+(names.length>1?'Turnos / Real Alimentos':names[0])+' ('+value(daily,indicator)+'/dia)';
-      const targets=data.periods.map(period=>{const [year,month]=period.split('-').map(Number),lastDay=new Date(year,month,0).getDate();let days=0;for(let d=1;d<=lastDay;d++)if(new Date(year,month-1,d).getDay()!==0)days++;return days*daily;});
-      references.push({name,targets,color:daily===60?'#bd7200':'#555555'});
+     for(const [dailyTarget,names]of groups){
+      const name='Meta · '+(names.length>1?'Turnos / Real Alimentos':names[0])+' ('+value(dailyTarget,indicator)+'/dia)';
+      const targets=data.periods.map(period=>{if(daily)return dailyTarget;const [year,month]=period.split('-').map(Number),lastDay=new Date(year,month,0).getDate();let days=0;for(let d=1;d<=lastDay;d++)if(new Date(year,month-1,d).getDay()!==0)days++;return days*dailyTarget;});
+      references.push({name,targets,color:dailyTarget===60?'#bd7200':'#555555'});
      }
     }else if(indicator.meta!=null&&Number.isFinite(Number(indicator.meta))){
      const meta=Number(indicator.meta),name=(indicator.ordem===16?'Meta':'Cirúrgico')+' · '+value(meta,indicator);
      references.push({name,targets:data.periods.map(()=>meta),color:'#bd7200'});
     }
-    for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,step:indicator.unidade==='min'?'middle':false,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},z:1});
+    for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,step:indicator.unidade==='min'&&!daily?'middle':false,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},markLine:ref.targets.length&&new Set(ref.targets).size===1?{silent:true,symbol:'none',lineStyle:{color:ref.color,width:1.5,type:'dashed'},label:{show:false},data:[{yAxis:ref.targets[0]}]}:undefined,z:1});
     const legendSelected=Object.fromEntries(Object.entries(columns).map(([key,name])=>[name,activeKeys.includes(key)]));
     for(const ref of references)legendSelected[ref.name]=referenceSelected[ref.name]!==false;
     const visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),last=Math.max(0,labels.length-1),first=Math.max(0,labels.length-visible);

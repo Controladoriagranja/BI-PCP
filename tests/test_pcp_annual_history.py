@@ -18,6 +18,7 @@ window.apiGet=async(endpoint,params={},options={})=>{
   response.indicadores=[{ordem:1,nome:'Família Asa + Volta',meta:.0883},{ordem:11,nome:'% Cond (Tot+Par Quilos)',meta:.03,sentido:'menor'},{ordem:15,nome:'Paradas de produção (min)',unidade:'min',meta:30},{ordem:16,nome:'Aderência ao plano',meta:.85}];
   response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[(key==='111'&&m==='6'?.09:.08+Number(m)/1000+i/100),...Array(9).fill(null),.03,...Array(3).fill(null),(m==='12'?(i===2?0:3):Number(m)*400+i),m==='7'?null:.5+Number(m)/100]]))}));
  }
+ if(endpoint==='/api/pcp/comparativo/cirurgico-geral'&&String(params.mes||'').split(',').length!==12)window.dailyPayload=response;
  return response;
 };
 """
@@ -40,6 +41,11 @@ def main():
     page=browser.new_page(viewport={'width':width,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{server.server_port}/test.html?relatorio=g8&ano=2026&mes=12');page.wait_for_selector('#cgMensal [data-cg-annual]')
     assert page.locator('#cgDiario [data-cg-annual]').count()==0
+    assert page.locator('#cgDiario [data-cg-daily]').count()==4
+    assert page.locator('#pcpConteudo [data-cg-indicator="1"]').count()==0
+    assert page.locator('#pcpConteudo [data-cg-indicator="11"]').count()==2
+    assert page.locator('#pcpConteudo [data-cg-indicator="15"]').count()==2
+    assert page.locator('#pcpConteudo [data-cg-indicator="16"]').count()==2
     assert page.locator('#cgMensal [data-cg-annual]').count()==4
     initial=page.locator('#cgDiario').inner_text()
     page.locator('#cgMensal [data-cg-annual="1"]').click()
@@ -73,9 +79,14 @@ def main():
     page.screenshot(path=str(OUT/f'historico-{width}.png'),full_page=True)
     assert page.locator('.cg-annual-detail').count()==0
     page.locator('.cg-annual-close').click()
-    page.locator('#cgMensal [data-cg-indicator="1"]').click();page.wait_for_selector('.cg-dialog:not(.cg-annual-dialog)[open]')
-    assert page.locator('.cg-annual-dialog[open]').count()==0
-    page.locator('.cg-dialog:not(.cg-annual-dialog)[open] .cg-dialog-close').click()
+    # O ícone diário usa os valores da tabela, sem consulta extra nem janela antiga.
+    page.locator('#cgDiario [data-cg-daily="1"]').click()
+    page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('dias com dados')")
+    assert 'Evolução diária' in page.locator('#cgAnnualTitle').inner_text()
+    daily=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption();return {labels:o.xAxis[0].data,values:o.series[2].data,expected:window.dailyPayload.dias.filter(r=>r.data<=window.dailyPayload.data_limite).sort((a,b)=>a.data.localeCompare(b.data)).map(r=>r.valores['10'][0])}}""")
+    assert daily['values']==daily['expected'] and len(daily['labels'])>0
+    page.screenshot(path=str(OUT/f'evolucao-diaria-{width}.png'),full_page=True)
+    page.locator('.cg-annual-close').click()
     assert page.locator('#cgDiario').inner_text()==initial
     # Restricao de unidade nao altera os valores mensais nem traz outro turno.
     page.evaluate("const u=document.getElementById('cgUnidade');u.value='111';u.dispatchEvent(new Event('change',{bubbles:true}));")
@@ -100,10 +111,19 @@ def main():
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[3].data[6]") is None
     assert page.evaluate('window.annualRequests')==1, 'Trocar indicador ou unidade não deve repetir a consulta anual'
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.filter(s=>!s.name.startsWith('Meta')).every(s=>s.labelLine.show===false)")
+    page.locator('.cg-annual-close').click()
+    selected_day=page.evaluate("window.dailyPayload.dias.find(r=>r.data<=window.dailyPayload.data_limite).data")
+    page.evaluate("day=>{const d=document.getElementById('cgDia');d.value=day;d.dispatchEvent(new Event('change',{bubbles:true}));}",selected_day)
+    page.locator('#cgDiario [data-cg-daily="15"]').click()
+    page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('dias com dados')")
+    detail=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption();return {labels:o.xAxis[0].data,meta:o.series.at(-1).data,selected:o.legend[0].selected}}""")
+    assert detail['labels']==['/'.join(reversed(selected_day.split('-')))]
+    assert detail['meta']==[30] and detail['selected']['Real Alimentos']
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.at(-1).markLine.data[0].yAxis")==30
     # Escape fecha modal e descarta o grafico.
     page.keyboard.press('Escape');assert page.locator('.cg-annual-dialog[open]').count()==0
     assert not errors,errors
-    results.append({'width':width,'ok':True,'only_monthly':True,'months':12,'daily_preserved':True,'unit_preserved':True,'stops_are_monthly_totals':True,'missing_not_zero':True})
+    results.append({'width':width,'ok':True,'daily_and_monthly_icons':True,'months':12,'daily_preserved':True,'unit_preserved':True,'stops_are_monthly_totals':True,'missing_not_zero':True})
     page.close()
    browser.close()
  finally:server.shutdown()

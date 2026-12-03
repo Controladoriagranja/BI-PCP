@@ -16,7 +16,7 @@ window.apiGet=async(endpoint,params={},options={})=>{
  if(endpoint==='/api/pcp/comparativo/cirurgico-geral'){
   if(String(params.mes||'').split(',').length===12)window.annualRequests=(window.annualRequests||0)+1;
   response.indicadores=[{ordem:1,nome:'Família Asa + Volta',meta:.0883},{ordem:11,nome:'% Cond (Tot+Par Quilos)',meta:.03,sentido:'menor'},{ordem:15,nome:'Paradas de produção (min)',unidade:'min',meta:30},{ordem:16,nome:'Aderência ao plano',meta:.85}];
-  response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[.08+Number(m)/1000+i/100,...Array(9).fill(null),.03,...Array(3).fill(null),Number(m)*10+i,m==='7'?null:.5+Number(m)/100]]))}));
+  response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[(key==='111'&&m==='6'?.09:.08+Number(m)/1000+i/100),...Array(9).fill(null),.03,...Array(3).fill(null),Number(m)*10+i,m==='7'?null:.5+Number(m)/100]]))}));
  }
  return response;
 };
@@ -52,6 +52,11 @@ def main():
 
     assert abs(snapshot['series'][0][0]-.101)<1e-9
     assert not snapshot['overflow']
+    # Em junho as linhas cruzam: Ave Nova passa para cima e Real para baixo.
+    layout=page.evaluate("""()=>{const s=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series;const p=i=>({dataIndex:i,rect:{y:45,height:10},labelRect:{height:16}});return {before:s.map(x=>x.labelLayout(p(4)).y),cross:s.map(x=>x.labelLayout(p(5)).y),after:s.map(x=>x.labelLayout(p(6)).y)}}""")
+    assert layout['before'][0]>50 and layout['before'][1]<50
+    assert layout['cross'][0]<50 and layout['cross'][1]>50
+    assert layout['after'][0]>50 and layout['after'][1]<50
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.label.position)")==['bottom','top']
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.itemStyle.color)")==['#168cff','#b51f32']
     assert page.locator('.cg-annual-dialog').bounding_box()['height']<800 if width>700 else True

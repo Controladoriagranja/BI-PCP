@@ -44,7 +44,7 @@ def main():
     initial=page.locator('#cgDiario').inner_text()
     page.locator('#cgMensal [data-cg-annual="1"]').click()
     page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
-    snapshot=page.evaluate("""()=>{const d=document.querySelector('.cg-annual-dialog'),c=echarts.getInstanceByDom(d.querySelector('.cg-annual-chart')),o=c.getOption();return {title:d.querySelector('h2').textContent,series:o.series.filter(s=>s.name.indexOf('Meta')!==0).map(s=>s.data),labels:o.xAxis[0].data,overflow:d.scrollWidth>d.clientWidth+2}}""")
+    snapshot=page.evaluate("""()=>{const d=document.querySelector('.cg-annual-dialog'),c=echarts.getInstanceByDom(d.querySelector('.cg-annual-chart')),o=c.getOption();return {title:d.querySelector('h2').textContent,series:o.series.slice(0,4).map(s=>s.data),labels:o.xAxis[0].data,overflow:d.scrollWidth>d.clientWidth+2}}""")
     assert len(snapshot['labels'])==12 and len(snapshot['series'])==4
     # Rótulos reais renderizados seguem visíveis em todos os meses desenhados.
     visibility=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart'));return c.getModel().getSeries().map(s=>{const data=s.getData();return Array.from({length:data.count()},(_,i)=>{const el=data.getItemGraphicEl(i),t=el?.getTextContent();return t?{hidden:!!t.ignore,text:t.style.text}:null}).filter(Boolean)})}""")
@@ -53,6 +53,9 @@ def main():
     assert abs(snapshot['series'][2][0]-.101)<1e-9
     assert not snapshot['overflow']
     assert page.locator('#cgAnnualUnitMulti').count()==0
+    reference=page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.at(-1)")
+    assert reference['name'].startswith('Cirúrgico') and reference['lineStyle']['type']=='dashed'
+    assert reference['data']==[.0883]*12
     assert page.evaluate("Object.values(echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected).every(Boolean)")
     # A legenda altera apenas a janela; filtro e tabelas da página ficam intactos.
     for name in ['1º turno - AN','2º turno - AN']:
@@ -65,7 +68,7 @@ def main():
     assert layout[0][0]>0 and layout[0][1]<0
     assert layout[1][0]<0 and layout[1][1]>0
     assert layout[2][0]>0 and layout[2][1]<0
-    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.slice(2).map(s=>s.itemStyle.color)")==['#168cff','#b51f32']
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.slice(2,4).map(s=>s.itemStyle.color)")==['#168cff','#b51f32']
     assert page.locator('.cg-annual-dialog').bounding_box()['height']<800 if width>700 else True
     page.screenshot(path=str(OUT/f'historico-{width}.png'),full_page=True)
     assert page.locator('.cg-annual-detail').count()==0
@@ -80,13 +83,14 @@ def main():
     page.screenshot(path=str(OUT/f'paradas-zero-{width}.png'),full_page=True)
     # Ao reabrir, a seleção da página é preservada, incluindo legenda e resumo.
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected['Real Alimentos']")
-    assert page.evaluate("Object.values(echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected).filter(Boolean).length")==1
+    assert page.evaluate("['1º turno - AN','2º turno - AN','Ave Nova - AN','Real Alimentos'].filter(n=>echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().legend[0].selected[n]).length")==1
     assert page.locator('.cg-annual-context').inner_text()=='2026 · Real Alimentos'
-    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[3].data,count:s.length,hasMeta:s.some(x=>x.name.startsWith('Meta')||x.markLine?.data?.length)}}""")
+    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[3].data,count:s.length,meta:s.at(-1).data,style:s.at(-1).lineStyle.type}}""")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[3].itemStyle.color")== '#b51f32'
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[3].label.position")== 'top'
     assert data['values']==[m*400+3 for m in range(1,12)]+[3]
-    assert data['count']==4 and not data['hasMeta']
+    assert data['count']==5 and data['style']=='dashed'
+    assert data['meta']==[sum(datetime.date(2026,m,d).weekday()!=6 for d in range(1,calendar.monthrange(2026,m)[1]+1))*30 for m in range(1,13)]
     bounds=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption(),s=o.series[3];const y=s.labelLayout({dataIndex:11,rect:{x:100,width:10,y:c.convertToPixel({yAxisIndex:0},3)-5,height:10},labelRect:{height:16}}).y;return {min:o.yAxis[0].min({min:0,max:4403}),y,bottom:c.getHeight()-45}}""")
     assert bounds['min']==0 and bounds['y']>=55 and bounds['y']+16<=bounds['bottom']
     page.locator('.cg-annual-close').click()

@@ -83,11 +83,11 @@ def main():
     host.locator('.checkbox-multiselect-trigger').click()
     host.locator('input[value="10"]').uncheck()
     host.locator('.checkbox-multiselect-trigger').click()
-    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,targets:s[1].data}}""")
+    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,count:s.length,hasMeta:s.some(x=>x.name.startsWith('Meta')||x.markLine?.data?.length)}}""")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].itemStyle.color")== '#b51f32'
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].label.position")== 'top'
     assert data['values']==[m*10+3 for m in range(1,13)]
-    assert data['targets']==[sum(datetime.date(2026,m,d).weekday()!=6 for d in range(1,calendar.monthrange(2026,m)[1]+1))*30 for m in range(1,13)]
+    assert data['count']==1 and not data['hasMeta']
     page.locator('.cg-annual-close').click()
     page.locator('#cgMensal [data-cg-annual="16"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].data[6]") is None

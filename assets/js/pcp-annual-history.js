@@ -80,14 +80,21 @@ window.PcpAnnualHistory=(()=>{
      const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:item.key==='10'||item.key==='2'?'bottom':'top',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:false},labelLayout:params=>{
       const peers=data.series.map(peer=>({key:peer.key,value:peer.values[params.dataIndex]})).filter(peer=>peer.value!=null).sort((a,b)=>b.value-a.value||Object.keys(columns).indexOf(a.key)-Object.keys(columns).indexOf(b.key));
-      const rank=peers.findIndex(peer=>peer.key===item.key),above=rank<Math.ceil(peers.length/2);
-      const level=above?rank:peers.length-1-rank,center=params.rect.y+params.rect.height/2;
-      return {x:params.rect.x+params.rect.width/2,y:above?center-10-params.labelRect.height*level:center+10+params.labelRect.height*level,align:'center',verticalAlign:above?'bottom':'top',hideOverlap:false};
+      const height=params.labelRect.height,gap=3,top=57,bottom=chart.getHeight()-47;
+      const positions=peers.map((peer,rank)=>{
+       const above=rank<Math.ceil(peers.length/2),level=above?rank:peers.length-1-rank;
+       const center=chart.convertToPixel({yAxisIndex:0},peer.value);
+       return {key:peer.key,y:above?center-10-height*(level+1):center+10+height*level};
+      }).sort((a,b)=>a.y-b.y);
+      // Keep the whole label inside the plot; stack nearby labels without hiding them.
+      for(let i=positions.length-1;i>=0;i--)positions[i].y=Math.min(positions[i].y,i===positions.length-1?bottom-height:positions[i+1].y-height-gap);
+      for(let i=0;i<positions.length;i++)positions[i].y=Math.max(positions[i].y,i===0?top:positions[i-1].y+height+gap);
+      return {x:params.rect.x+params.rect.width/2,y:positions.find(peer=>peer.key===item.key)?.y,align:'center',verticalAlign:'top',hideOverlap:false};
      }};
      return line;
     });
     const visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),last=Math.max(0,labels.length-1),first=Math.max(0,labels.length-visible);
-    chart.setOption({animation:false,textStyle:{fontFamily:'Geist, Arial, sans-serif'},legend:{top:4,type:'scroll',textStyle:{fontSize:11,color:'#666'}},grid:{left:80,right:65,top:55,bottom:45},tooltip:{trigger:'axis',valueFormatter:v=>value(v,indicator)},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,interval:0,hideOverlap:false}},yAxis:{type:'value',scale:true,min:extent=>extent.min-Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12,max:extent=>extent.max+Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12,axisLabel:{fontSize:11,formatter:v=>value(v,indicator)},splitNumber:5,splitLine:{lineStyle:{color:'#e7e7e7'}}},dataZoom:[{type:'inside',disabled:true,xAxisIndex:0,filterMode:'none',startValue:first,endValue:last}],series,graphic:available?[]:[{type:'text',left:'center',top:'middle',style:{text:'Sem base disponível para este indicador no ano selecionado.',fill:'#756d68',fontSize:12}}]});
+    chart.setOption({animation:false,textStyle:{fontFamily:'Geist, Arial, sans-serif'},legend:{top:4,type:'scroll',textStyle:{fontSize:11,color:'#666'}},grid:{left:80,right:65,top:55,bottom:45},tooltip:{trigger:'axis',valueFormatter:v=>value(v,indicator)},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,interval:0,hideOverlap:false}},yAxis:{type:'value',scale:true,min:extent=>Math.max(0,extent.min-Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12),max:extent=>extent.max+Math.max(extent.max-extent.min,Math.abs(extent.max)*.02,.000001)*.12,axisLabel:{fontSize:11,formatter:v=>value(v,indicator)},splitNumber:5,splitLine:{lineStyle:{color:'#e7e7e7'}}},dataZoom:[{type:'inside',disabled:true,xAxisIndex:0,filterMode:'none',startValue:first,endValue:last}],series,graphic:available?[]:[{type:'text',left:'center',top:'middle',style:{text:'Sem base disponível para este indicador no ano selecionado.',fill:'#756d68',fontSize:12}}]});
     resizeChart=()=>{
      const scroll=find('.cg-annual-scroll'),visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),span=Math.max(0,labels.length-visible);
      scroll.hidden=span===0;

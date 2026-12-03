@@ -16,7 +16,7 @@ window.apiGet=async(endpoint,params={},options={})=>{
  if(endpoint==='/api/pcp/comparativo/cirurgico-geral'){
   if(String(params.mes||'').split(',').length===12)window.annualRequests=(window.annualRequests||0)+1;
   response.indicadores=[{ordem:1,nome:'Família Asa + Volta',meta:.0883},{ordem:11,nome:'% Cond (Tot+Par Quilos)',meta:.03,sentido:'menor'},{ordem:15,nome:'Paradas de produção (min)',unidade:'min',meta:30},{ordem:16,nome:'Aderência ao plano',meta:.85}];
-  response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[(key==='111'&&m==='6'?.09:.08+Number(m)/1000+i/100),...Array(9).fill(null),.03,...Array(3).fill(null),Number(m)*10+i,m==='7'?null:.5+Number(m)/100]]))}));
+  response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[(key==='111'&&m==='6'?.09:.08+Number(m)/1000+i/100),...Array(9).fill(null),.03,...Array(3).fill(null),(m==='12'?(i===2?0:3):Number(m)*400+i),m==='7'?null:.5+Number(m)/100]]))}));
  }
  return response;
 };
@@ -53,10 +53,10 @@ def main():
     assert abs(snapshot['series'][0][0]-.101)<1e-9
     assert not snapshot['overflow']
     # Em junho as linhas cruzam: Ave Nova passa para cima e Real para baixo.
-    layout=page.evaluate("""()=>{const s=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series;const p=i=>({dataIndex:i,rect:{y:45,height:10},labelRect:{height:16}});return {before:s.map(x=>x.labelLayout(p(4)).y),cross:s.map(x=>x.labelLayout(p(5)).y),after:s.map(x=>x.labelLayout(p(6)).y)}}""")
-    assert layout['before'][0]>50 and layout['before'][1]<50
-    assert layout['cross'][0]<50 and layout['cross'][1]>50
-    assert layout['after'][0]>50 and layout['after'][1]<50
+    layout=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return [4,5,6].map(i=>s.map(x=>{const center=c.convertToPixel({yAxisIndex:0},x.data[i]);return x.labelLayout({dataIndex:i,rect:{x:100,width:10,y:center-5,height:10},labelRect:{height:16}}).y-center}))}""")
+    assert layout[0][0]>0 and layout[0][1]<0
+    assert layout[1][0]<0 and layout[1][1]>0
+    assert layout[2][0]>0 and layout[2][1]<0
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.label.position)")==['bottom','top']
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.itemStyle.color)")==['#168cff','#b51f32']
     assert page.locator('.cg-annual-dialog').bounding_box()['height']<800 if width>700 else True
@@ -84,6 +84,7 @@ def main():
     # Restricao de unidade nao altera os valores mensais nem traz outro turno.
     page.evaluate("const u=document.getElementById('cgUnidade');u.value='111';u.dispatchEvent(new Event('change',{bubbles:true}));")
     page.locator('#cgMensal [data-cg-annual="15"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
+    page.screenshot(path=str(OUT/f'paradas-zero-{width}.png'),full_page=True)
     # Abertura sempre padrao AN+Real; escolher apenas Real dentro da janela.
     host.locator('.checkbox-multiselect-trigger').click()
     host.locator('input[value="10"]').uncheck()
@@ -91,8 +92,10 @@ def main():
     data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,count:s.length,hasMeta:s.some(x=>x.name.startsWith('Meta')||x.markLine?.data?.length)}}""")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].itemStyle.color")== '#b51f32'
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].label.position")== 'top'
-    assert data['values']==[m*10+3 for m in range(1,13)]
+    assert data['values']==[m*400+3 for m in range(1,12)]+[3]
     assert data['count']==1 and not data['hasMeta']
+    bounds=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),o=c.getOption(),s=o.series[0];const y=s.labelLayout({dataIndex:11,rect:{x:100,width:10,y:c.convertToPixel({yAxisIndex:0},3)-5,height:10},labelRect:{height:16}}).y;return {min:o.yAxis[0].min({min:0,max:4403}),y,bottom:c.getHeight()-45}}""")
+    assert bounds['min']==0 and bounds['y']>=55 and bounds['y']+16<=bounds['bottom']
     page.locator('.cg-annual-close').click()
     page.locator('#cgMensal [data-cg-annual="16"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].data[6]") is None

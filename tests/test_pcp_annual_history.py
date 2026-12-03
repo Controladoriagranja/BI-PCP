@@ -1,0 +1,73 @@
+"""Navegador real: historico anual usa os mesmos valores mensais e preserva detalhamentos."""
+from pathlib import Path
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+import threading,functools,runpy,json
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+OUT=Path(r"C:\BI_Granja\Automacao\PCP_Grafico_Anual_20261203")
+OUT.mkdir(exist_ok=True)
+fixture=json.loads((ROOT/'tools/fixtures/produtividade-novembro-2026.json').read_text(encoding='utf-8'))
+fixture['limit']='2026-12-02'
+base=runpy.run_path(str(ROOT/'tools/test_pcp_productivity_browser.py'))['SCRIPT'].replace('__FIXTURE__',json.dumps(fixture,ensure_ascii=False))
+override=r"""
+const originalApi=apiGet;
+window.apiGet=async(endpoint,params={},options={})=>{
+ const response=await originalApi(endpoint,params,options);
+ if(endpoint==='/api/pcp/comparativo/cirurgico-geral'){
+  response.indicadores=[{ordem:1,nome:'Família Asa + Volta',meta:.0883},{ordem:11,nome:'% Cond (Tot+Par Quilos)',meta:.03,sentido:'menor'},{ordem:15,nome:'Paradas de produção (min)',unidade:'min',meta:30},{ordem:16,nome:'Aderência ao plano',meta:.85}];
+  response.mensal=String(params.mes||12).split(',').map(m=>({mes:'2026-'+m.padStart(2,'0'),metas_paradas:{'1':Number(m)*30,'2':Number(m)*30,'10':Number(m)*60,'111':Number(m)*30},valores:Object.fromEntries(['1','2','10','111'].map((key,i)=>[key,[.08+Number(m)/1000+i/100,...Array(9).fill(null),.03,...Array(3).fill(null),Number(m)*10+i,m==='7'?null:.5+Number(m)/100]]))}));
+ }
+ return response;
+};
+"""
+files=['filters.js','pcp-multiselect.js','pcp-report-model.js','pcp-table-sort.js','pcp-condenacoes-period.js','pcp-condenacoes.js','pcp-paradas.js','pcp-annual-history.js','pcp-cirurgico.js','pcp-report.js']
+PAGE='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/app.css"><link rel="stylesheet" href="/assets/vendor/geist/index.css"><link rel="stylesheet" href="/assets/css/pcp.css"></head><body class="pcp-report"><div class="app-shell"><header class="page-header"><div><h1>Comparativo x Cirúrgico Geral</h1><p></p></div><div class="header-toolbar"></div></header><section class="card filter-card"></section><div id="mensagemErro" class="hidden"></div><p id="estadoConsulta"></p><main id="pcpConteudo"></main></div><script src="/assets/vendor/echarts/echarts.min.js"></script><script src="/assets/js/config.js"></script>'+f'<script>{base}{override}</script>'+''.join(f'<script src="/assets/js/{name}"></script>' for name in files)+'</body></html>'
+class Handler(SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+ def do_GET(self):
+  if self.path.startswith('/test.html'):
+   data=PAGE.encode('utf-8');self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.end_headers();self.wfile.write(data)
+  else:super().do_GET()
+
+def main():
+ server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(ROOT)));threading.Thread(target=server.serve_forever,daemon=True).start()
+ results=[]
+ try:
+  with sync_playwright() as p:
+   browser=p.chromium.launch(channel='msedge',headless=True)
+   for width in [1920,1366,390]:
+    page=browser.new_page(viewport={'width':width,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(f'http://127.0.0.1:{server.server_port}/test.html?relatorio=g8&ano=2026&mes=12');page.wait_for_selector('#cgMensal [data-cg-annual]')
+    assert page.locator('#cgDiario [data-cg-annual]').count()==0
+    assert page.locator('#cgMensal [data-cg-annual]').count()==4
+    initial=page.locator('#cgDiario').inner_text()
+    page.locator('#cgMensal [data-cg-annual="1"]').click()
+    page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
+    snapshot=page.evaluate("""()=>{const d=document.querySelector('.cg-annual-dialog'),c=echarts.getInstanceByDom(d.querySelector('.cg-annual-chart')),o=c.getOption();return {title:d.querySelector('h2').textContent,series:o.series.filter(s=>s.name.indexOf('Meta')!==0).map(s=>s.data),labels:o.xAxis[0].data,overflow:d.scrollWidth>d.clientWidth+2}}""")
+    assert len(snapshot['labels'])==12 and len(snapshot['series'])==4
+    assert abs(snapshot['series'][2][0]-.101)<1e-9
+    assert not snapshot['overflow']
+    assert page.locator('.cg-annual-dialog').bounding_box()['height']<800 if width>700 else True
+    page.screenshot(path=str(OUT/f'historico-{width}.png'),full_page=True)
+    page.locator('.cg-annual-detail').click();page.wait_for_selector('.cg-dialog:not(.cg-annual-dialog)[open]')
+    assert page.locator('.cg-annual-dialog[open]').count()==0
+    page.locator('.cg-dialog:not(.cg-annual-dialog)[open] .cg-dialog-close').click()
+    assert page.locator('#cgDiario').inner_text()==initial
+    # Restricao de unidade nao altera os valores mensais nem traz outro turno.
+    page.evaluate("const u=document.getElementById('cgUnidade');u.value='111';u.dispatchEvent(new Event('change',{bubbles:true}));")
+    page.locator('#cgMensal [data-cg-annual="15"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
+    data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,targets:s[1].data}}""")
+    assert data['values']==[m*10+3 for m in range(1,13)]
+    assert data['targets']==[m*30 for m in range(1,13)]
+    page.locator('.cg-annual-close').click()
+    page.locator('#cgMensal [data-cg-annual="16"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
+    assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].data[6]") is None
+    # Escape fecha modal e descarta o grafico.
+    page.keyboard.press('Escape');assert page.locator('.cg-annual-dialog[open]').count()==0
+    assert not errors,errors
+    results.append({'width':width,'ok':True,'only_monthly':True,'months':12,'daily_preserved':True,'unit_preserved':True,'stops_are_monthly_totals':True,'missing_not_zero':True})
+    page.close()
+   browser.close()
+ finally:server.shutdown()
+ (OUT/'resultado.json').write_text(json.dumps(results,indent=2),encoding='utf-8');print(json.dumps(results))
+if __name__=='__main__':main()

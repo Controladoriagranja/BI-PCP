@@ -1,7 +1,7 @@
 """Navegador real: historico anual usa os mesmos valores mensais e preserva detalhamentos."""
 from pathlib import Path
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
-import threading,functools,runpy,json
+import threading,functools,runpy,json,calendar,datetime
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=Path(r"C:\BI_Granja\Automacao\PCP_Grafico_Anual_20261203")
@@ -45,6 +45,10 @@ def main():
     page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
     snapshot=page.evaluate("""()=>{const d=document.querySelector('.cg-annual-dialog'),c=echarts.getInstanceByDom(d.querySelector('.cg-annual-chart')),o=c.getOption();return {title:d.querySelector('h2').textContent,series:o.series.filter(s=>s.name.indexOf('Meta')!==0).map(s=>s.data),labels:o.xAxis[0].data,overflow:d.scrollWidth>d.clientWidth+2}}""")
     assert len(snapshot['labels'])==12 and len(snapshot['series'])==2
+    # Rótulos reais renderizados seguem visíveis em todos os meses desenhados.
+    visibility=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart'));return c.getModel().getSeries().map(s=>{const data=s.getData();return Array.from({length:data.count()},(_,i)=>{const el=data.getItemGraphicEl(i),t=el?.getTextContent();return t?{hidden:!!t.ignore,text:t.style.text}:null}).filter(Boolean)})}""")
+    assert all(not label['hidden'] and label['text'] for series in visibility for label in series)
+
     assert abs(snapshot['series'][0][0]-.101)<1e-9
     assert not snapshot['overflow']
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series.map(s=>s.itemStyle.color)")==['#168cff','#b51f32']
@@ -80,7 +84,7 @@ def main():
     data=page.evaluate("""()=>{const c=echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')),s=c.getOption().series;return {values:s[0].data,targets:s[1].data}}""")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].itemStyle.color")== '#b51f32'
     assert data['values']==[m*10+3 for m in range(1,13)]
-    assert data['targets']==[m*30 for m in range(1,13)]
+    assert data['targets']==[sum(datetime.date(2026,m,d).weekday()!=6 for d in range(1,calendar.monthrange(2026,m)[1]+1))*30 for m in range(1,13)]
     page.locator('.cg-annual-close').click()
     page.locator('#cgMensal [data-cg-annual="16"]').click();page.wait_for_function("document.querySelector('.cg-annual-status').textContent.includes('meses com dados')")
     assert page.evaluate("echarts.getInstanceByDom(document.querySelector('.cg-annual-chart')).getOption().series[0].data[6]") is None

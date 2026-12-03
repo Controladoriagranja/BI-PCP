@@ -9,7 +9,14 @@ window.PcpAnnualHistory=(()=>{
   return '<button type="button" class="cg-annual-button" data-cg-annual="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
  const value=(v,indicator)=>v==null?'—':(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
- const target=(block,key,indicator)=>indicator.unidade==='min'?(block?.metas_paradas?.[key]??indicator.metas_por_coluna?.[key]??null):indicator.meta;
+ function target(block,key,indicator){
+  if(indicator.unidade!=='min')return indicator.meta;
+  if(!block?.mes)return null;
+  const [year,month]=block.mes.split('-').map(Number);
+  const last=new Date(year,month,0).getDate();let days=0;
+  for(let day=1;day<=last;day++)if(new Date(year,month-1,day).getDay()!==0)days++;
+  return days*(key==='10'?60:30);
+ }
  function seriesFor(payload,indicator,keys,years){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
   const index=new Map((payload.mensal||[]).map(row=>[row.mes,row]));
@@ -17,7 +24,7 @@ window.PcpAnnualHistory=(()=>{
   return {periods,series:keys.filter(key=>columns[key]).map(key=>({key,name:columns[key],values:periods.map(month=>{
    const raw=index.get(month)?.valores?.[key]?.[indicator.ordem-1];
    return raw==null||!Number.isFinite(Number(raw))?null:Number(raw);
-  }),targets:periods.map(month=>{const raw=target(index.get(month),key,indicator);return raw==null||!Number.isFinite(Number(raw))?null:Number(raw);})})),years:[...selected]};
+  }),targets:periods.map(month=>{const raw=target(index.get(month)||{mes:month},key,indicator);return raw==null||!Number.isFinite(Number(raw))?null:Number(raw);})})),years:[...selected]};
  }
  function create(get){
   const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-annual-dialog';
@@ -47,7 +54,7 @@ window.PcpAnnualHistory=(()=>{
    find('.cg-annual-context').textContent=years.join(', ')+' · '+['10','111'].map(key=>columns[key]).join(' + ');
    find('.cg-annual-status').textContent='Carregando histórico…';
    find('.cg-annual-scroll').hidden=true;
-   find('.cg-annual-formula').textContent=(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.')+(indicator.unidade==='min'?' Os minutos e as metas são os totais mensais da tabela.':'');
+   find('.cg-annual-formula').textContent=(indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.')+(indicator.unidade==='min'?' Minutos acumulados no mês; meta do mês completo, de segunda a sábado (Ave Nova: 60 min/dia; turnos e Real: 30 min/dia).':'');
    if(!dialog.open)dialog.showModal();
    try{
     const cacheKey=years.join(','),cached=cache.get(cacheKey);
@@ -67,7 +74,7 @@ window.PcpAnnualHistory=(()=>{
     const series=data.series.flatMap((item,index)=>{
      const name=data.series.length===1?indicator.nome:item.name,color=palette[Object.keys(columns).indexOf(item.key)];
      const targets=item.targets.filter(v=>v!=null),constant=targets.length===data.periods.length&&new Set(targets).size===1;
-     const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:'top',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLayout:{hideOverlap:true}};
+     const line={name,type:'line',data:item.values,connectNulls:false,symbol:'circle',symbolSize:7,lineStyle:{color,width:2},itemStyle:{color},label:{show:true,position:index%2===0?'top':'bottom',fontSize:11,fontWeight:500,color,backgroundColor:'#fff',padding:[2,4],distance:8,formatter:p=>p.value==null?'':value(p.value,indicator)},labelLine:{show:true,lineStyle:{color,width:1}},labelLayout:{hideOverlap:false,moveOverlap:'shiftY'}};
      if(!targets.length)return [line];
      // One shared constant goal is drawn once; variable monthly goals retain their unit.
      if(constant&&index===0)line.markLine={symbol:'none',lineStyle:{color:'#ac8642',type:'dashed'},label:{formatter:'Meta '+value(targets[0],indicator),position:'insideEndTop'},data:[{yAxis:targets[0]}]};
@@ -75,7 +82,7 @@ window.PcpAnnualHistory=(()=>{
      return [line,{name:'Meta · '+item.name,type:'line',data:item.targets,symbol:'none',connectNulls:false,lineStyle:{color,type:'dashed',width:1},itemStyle:{color},label:{show:false}}];
     });
     const visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),last=Math.max(0,labels.length-1),first=Math.max(0,labels.length-visible);
-    chart.setOption({animation:false,textStyle:{fontFamily:'Geist, Arial, sans-serif'},legend:{top:4,type:'scroll',textStyle:{fontSize:11,color:'#666'}},grid:{left:75,right:35,top:55,bottom:45},tooltip:{trigger:'axis',valueFormatter:v=>value(v,indicator)},xAxis:{type:'category',data:labels,boundaryGap:true,axisLabel:{fontSize:12,interval:0,hideOverlap:false}},yAxis:{type:'value',scale:true,axisLabel:{fontSize:11,formatter:v=>value(v,indicator)},splitNumber:5,splitLine:{lineStyle:{color:'#e7e7e7'}}},dataZoom:[{type:'inside',disabled:true,xAxisIndex:0,filterMode:'none',startValue:first,endValue:last}],series,graphic:available?[]:[{type:'text',left:'center',top:'middle',style:{text:'Sem base disponível para este indicador no ano selecionado.',fill:'#756d68',fontSize:12}}]});
+    chart.setOption({animation:false,textStyle:{fontFamily:'Geist, Arial, sans-serif'},legend:{top:4,type:'scroll',textStyle:{fontSize:11,color:'#666'}},grid:{left:80,right:65,top:55,bottom:45},tooltip:{trigger:'axis',valueFormatter:v=>value(v,indicator)},xAxis:{type:'category',data:labels,boundaryGap:false,axisLabel:{fontSize:12,interval:0,hideOverlap:false}},yAxis:{type:'value',scale:true,axisLabel:{fontSize:11,formatter:v=>value(v,indicator)},splitNumber:5,splitLine:{lineStyle:{color:'#e7e7e7'}}},dataZoom:[{type:'inside',disabled:true,xAxisIndex:0,filterMode:'none',startValue:first,endValue:last}],series,graphic:available?[]:[{type:'text',left:'center',top:'middle',style:{text:'Sem base disponível para este indicador no ano selecionado.',fill:'#756d68',fontSize:12}}]});
     resizeChart=()=>{
      const scroll=find('.cg-annual-scroll'),visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),span=Math.max(0,labels.length-visible);
      scroll.hidden=span===0;

@@ -1020,7 +1020,7 @@ window.PcpCirurgico=(()=>{
   document.getElementById('cgAtualizar').onclick=load;
   fields.Ano.onchange=fields.Mes.onchange=()=>{yieldDayFilter=null;fields.Dia.value='';load();};fields.Dia.onchange=fields.Unidade.onchange=fields.Grupo.onchange=render;document.getElementById('cgLimpar').onclick=()=>{yieldDayFilter=null;fields.Grupo.value=fields.Unidade.value=fields.Dia.value='';const period=referencePeriod();fields.Ano.value=period.year;fields.Mes.value=period.month;if(indicatorMode==='produtividade'){fields.Unidade.value='10';fields.SemanaCheia.checked=false;monthly.resetPosition();}load();};
   function refreshAutomatically(){if(indicatorMode==='rendimento'&&!document.hidden&&!loading)load();}
-  setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);if(productivityOnly){layoutIndicatorMode(indicatorMode);groupFilter.sync(indicatorMode);for(const panel of yieldPanels)panel.hidden=true;indicatorWeekFilter.hidden=false;productivity.root.hidden=false;fields.Unidade.value='10';}load();
+  setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);if(productivityOnly){filter.classList.add('cg-productivity-filters');filter.classList.remove('cg-yield-filters');layoutIndicatorMode(indicatorMode);groupFilter.sync(indicatorMode);for(const panel of yieldPanels)panel.hidden=true;indicatorWeekFilter.hidden=false;productivity.root.hidden=false;fields.Unidade.value='10';}load();
  }
  return {mount};
 })();

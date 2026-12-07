@@ -3,6 +3,8 @@
  * Navegação, sem fórmulas de indicadores.
  */
 (() => {
+    const embeddedQuery=new URLSearchParams(location.search);
+    if(embeddedQuery.get('relatorio')==='g8'&&embeddedQuery.get('somente')==='produtividade'&&embeddedQuery.get('incorporado')==='zootecnico')return;
     const current = document.body.dataset.page || "";
 
     const items = [

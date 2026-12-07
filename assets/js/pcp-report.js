@@ -68,7 +68,9 @@
  document.body.dataset.page='report-g'+index;
  document.body.classList.add('pcp-model-page');
  const titles={1:'Análise Comparativa entre Frigoríficos',2:'Oportunidades de Rendimento',3:'Oportunidades de Mix',4:'Rendimento Geral',5:'Eficiência Abate (%) AN e RA',6:'Oportunidades Mix / Estoque Produto Acabado',7:'Oportunidades Gestão / Estoque Produto Acabado',8:'Comparativo x Cirúrgico Geral'};
- const title=titles[index];document.title=title+' | BI PCP';document.querySelector('h1').textContent=title;
+ const productivityOnly=index===8&&query.get('somente')==='produtividade';
+ if(productivityOnly){document.body.dataset.productivityOnly='true';document.body.classList.add('pcp-productivity-only');if(query.get('incorporado')==='zootecnico'){document.body.classList.add('pcp-productivity-embedded');document.querySelector('.eyebrow').textContent='Produção de Frango';}}
+ const title=productivityOnly?'Calendário de Produtividade':titles[index];document.title=title+' | BI PCP';document.querySelector('h1').textContent=title;
  document.querySelector('.page-header p').textContent='';
  document.querySelector('.header-toolbar').replaceChildren();
  const pager=document.createElement('nav');pager.className='pcp-report-pagination';pager.setAttribute('aria-label','Páginas do relatório');

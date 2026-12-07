@@ -754,6 +754,7 @@ window.PcpCirurgico=(()=>{
   return {render,periods,resetPosition};
  }
  function mount(){
+  const productivityOnly=new URLSearchParams(location.search).get('somente')==='produtividade';
   const mobile=PcpMobileScroll.active();
   const filter=document.querySelector('.filter-card');filter.className='card pcp-comparativo-filtros cg-filters cg-yield-filters';
   filter.innerHTML='<div class="pcp-comparativo-filter-head"><h2>Filtros</h2><div><button type="button" id="cgAtualizar" class="button">Atualizar</button><button type="button" id="cgLimpar" class="button">Limpar filtros</button></div></div><div class="cg-filter-grid"><label>Grupo<select id="cgGrupo"><option value="">Todos</option><option value="familias">Famílias e miúdos</option><option value="producao">Produção e perdas</option></select></label><label>Ano<select id="cgAno"></select></label><label>Mês<select id="cgMes">'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+new Date(2026,i,1).toLocaleDateString('pt-BR',{month:'long'})+'</option>').join('')+'</select></label><label>Dia<select id="cgDia"><option value="">Todos</option></select></label><label>Unidade<select id="cgUnidade"><option value="">Todas</option><option value="10">Ave Nova</option><option value="1">1º turno - AN</option><option value="2">2º turno - AN</option><option value="111">Real Alimentos</option></select></label></div>';
@@ -773,10 +774,11 @@ window.PcpCirurgico=(()=>{
   const yieldPanels=[...content.children];
   const productivity=createProductivityCalendar(content,fields,({year,month})=>{
    fields.Ano.value=String(year);fields.Mes.value=String(month);fields.Dia.value='';load();
-  },()=>loading,()=>({...headsState,eficiencia:efficiencyState}),date=>openYieldForDay(date),()=>data);
+  },()=>loading,()=>({...headsState,eficiencia:efficiencyState}),productivityOnly?null:date=>openYieldForDay(date),()=>data);
   const monthly=createProductivityMonthly(productivity.monthlyHost,fields,()=>({...monthlyState,eficiencia:efficiencyState}));
-  let indicatorMode='rendimento',yieldDayFilter=null;
+  let indicatorMode=productivityOnly?'produtividade':'rendimento',yieldDayFilter=null;
   function selectIndicatorMode(mode,selection=null){
+   if(productivityOnly&&mode!=='produtividade')return;
    indicatorMode=mode;
    filter.classList.toggle('cg-productivity-filters',mode==='produtividade');
    filter.classList.toggle('cg-yield-filters',mode==='rendimento');
@@ -797,6 +799,7 @@ window.PcpCirurgico=(()=>{
    else{if(monthChanged)load();else{refreshHeads(true);refreshMonthly(true);}monthly.resetPosition();}
   }
   const indicatorFlags=PcpPeriodFlags.create('cgTipoIndicador',indicatorMode,selectIndicatorMode,[['rendimento','Rendimento'],['produtividade','Produtividade']]);
+  indicatorFlags.id='cgTipoIndicador';
   function openYieldForDay(date){
    const selection={date,units:productivitySelection(fields.Unidade.value).join(',')||'10'};
    indicatorFlags.dataset.selection='rendimento';
@@ -1017,7 +1020,7 @@ window.PcpCirurgico=(()=>{
   document.getElementById('cgAtualizar').onclick=load;
   fields.Ano.onchange=fields.Mes.onchange=()=>{yieldDayFilter=null;fields.Dia.value='';load();};fields.Dia.onchange=fields.Unidade.onchange=fields.Grupo.onchange=render;document.getElementById('cgLimpar').onclick=()=>{yieldDayFilter=null;fields.Grupo.value=fields.Unidade.value=fields.Dia.value='';const period=referencePeriod();fields.Ano.value=period.year;fields.Mes.value=period.month;if(indicatorMode==='produtividade'){fields.Unidade.value='10';fields.SemanaCheia.checked=false;monthly.resetPosition();}load();};
   function refreshAutomatically(){if(indicatorMode==='rendimento'&&!document.hidden&&!loading)load();}
-  setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);load();
+  setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);if(productivityOnly){layoutIndicatorMode(indicatorMode);groupFilter.sync(indicatorMode);for(const panel of yieldPanels)panel.hidden=true;indicatorWeekFilter.hidden=false;productivity.root.hidden=false;fields.Unidade.value='10';}load();
  }
  return {mount};
 })();

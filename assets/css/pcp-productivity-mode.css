@@ -1,0 +1,12 @@
+/* Only the shared productivity entry; ordinary PCP reports retain their layout. */
+.pcp-productivity-only #cgTipoIndicador {display:none!important}
+.pcp-productivity-embedded .side-nav-root {display:none!important}
+.pcp-productivity-embedded .page-header .eyebrow {display:none}
+
+.pcp-productivity-embedded .page-header>div:first-child {margin-left:56px;min-width:0}
+
+@media(max-width:767px){
+ .pcp-productivity-embedded .page-header {min-width:0;max-width:100%}
+ .pcp-productivity-embedded .page-header>div:first-child {width:calc(100% - 56px)}
+ .pcp-productivity-embedded .header-toolbar {width:100%;max-width:100%;box-sizing:border-box}
+}

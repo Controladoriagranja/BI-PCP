@@ -10,3 +10,5 @@ tests/frontend-previews/
 _site/
 _outputs/
 outputs/
+# Local backups, never part of the published site.
+_backup_antes_restaurar/

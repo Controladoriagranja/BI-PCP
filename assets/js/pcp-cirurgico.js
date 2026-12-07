@@ -770,7 +770,7 @@ window.PcpCirurgico=(()=>{
   const indicatorWeekFilter=document.createElement('label');indicatorWeekFilter.className='cg-production-week-filter';indicatorWeekFilter.hidden=true;
   indicatorWeekFilter.innerHTML='<input type="checkbox" id="cgSemanaCheia"><span>Semana cheia</span>';
   fields.SemanaCheia=indicatorWeekFilter.querySelector('input');
-  fields.SemanaCheia.onchange=()=>{refreshHeads(true);productivity.render();};
+  fields.SemanaCheia.onchange=()=>{if(window.PortalFilterUI?.defer(()=>{refreshHeads(true);productivity.render();},1))return;refreshHeads(true);productivity.render();};
   const yieldPanels=[...content.children];
   const productivity=createProductivityCalendar(content,fields,({year,month})=>{
    fields.Ano.value=String(year);fields.Mes.value=String(month);fields.Dia.value='';load();
@@ -985,7 +985,7 @@ window.PcpCirurgico=(()=>{
    const date=v=>v.split('-').reverse().join('/'),minutes=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+' min';
    box.innerHTML='<strong>Atenção: '+diff.length+' dia(s) com divergência nas paradas da Ave Nova.</strong><p>'+(history?'Pendências de todo o histórico, independentemente do mês e da unidade selecionados. ':'')+'O geral e os turnos foram preservados conforme o Agrosys. Confira os registros no sistema e atualize a carga após o ajuste.</p><ul style="max-height:220px;overflow:auto">'+diff.map(r=>'<li>'+esc(date(r.data))+': 1º turno '+esc(minutes(r.primeiro_turno))+' + 2º turno '+esc(minutes(r.segundo_turno))+' = '+esc(minutes(r.soma_turnos))+'; geral '+esc(minutes(r.geral))+'; diferença '+esc(minutes(r.diferenca_minutos))+'.</li>').join('')+'</ul>';
   }
-  function render(){
+  function render(){if(window.PortalFilterUI?.defer(()=>render(),1))return;
    monthFilter.sync(indicatorMode);
    unitFilter.sync(indicatorMode);
    refreshHeads();
@@ -1000,7 +1000,7 @@ window.PcpCirurgico=(()=>{
    renderStopsWarning();
    document.getElementById('cgDiario').innerHTML=table(data.dias.filter(d=>PcpMulti.includes(fields.Dia.value,d.data)),false);document.getElementById('cgMensal').innerHTML=table(data.mensal,true);syncLineFilters();renderLine();requestAnimationFrame(scrollTablesToLatest);
   }
-  async function load(){
+  async function load(){if(window.PortalFilterUI?.defer(()=>load(),2))return;
    monthFilter.sync(indicatorMode);
    unitFilter.sync(indicatorMode);
    const requestedDay=indicatorMode==='rendimento'?yieldDayFilter:null;
@@ -1008,7 +1008,7 @@ window.PcpCirurgico=(()=>{
    refreshHeads(true);
    refreshMonthly();
    productivity.render();
-   try{const result=await apiGet('/api/pcp/comparativo/cirurgico-geral',{ano:fields.Ano.value||[...fields.Ano.options].map(o=>o.value).join(','),mes:fields.Mes.value||Array.from({length:12},(_,i)=>i+1).join(',')},{silent:true,signal:controller.signal});if(id!==generation)return;if(!result.ok)throw new Error('Consulta não concluída');data=result;
+   try{const result=await apiGet('/api/pcp/comparativo/cirurgico-geral',{ano:fields.Ano.value||[...fields.Ano.options].map(o=>o.value).join(','),mes:fields.Mes.value||Array.from({length:12},(_,i)=>i+1).join(',')},{silent:true,signal:controller.signal});if(id!==generation||window.PortalFilterUI?.isEditing)return;if(!result.ok)throw new Error('Consulta não concluída');data=result;
     fields.Ano.innerHTML=result.anos.map(y=>'<option value="'+y+'">'+y+'</option>').join('');fields.Ano.value=result.ano;fields.Mes.value=result.mes;const day=fields.Dia.value;fields.Dia.innerHTML='<option value="">Todos</option>'+result.dias.map(d=>'<option value="'+d.data+'">'+d.data.split('-').reverse().join('/')+'</option>').join('');
     const keepDay=requestedDay&&PcpMulti.values(day).includes(requestedDay)&&requestedDay<=result.data_limite?requestedDay:null;
     if(keepDay&&!result.dias.some(d=>d.data===keepDay))fields.Dia.innerHTML+='<option value="'+keepDay+'">'+keepDay.split('-').reverse().join('/')+'</option>';
@@ -1020,7 +1020,7 @@ window.PcpCirurgico=(()=>{
   document.getElementById('cgAtualizar').onclick=load;
   fields.Ano.onchange=fields.Mes.onchange=()=>{yieldDayFilter=null;fields.Dia.value='';load();};fields.Dia.onchange=fields.Unidade.onchange=fields.Grupo.onchange=render;document.getElementById('cgLimpar').onclick=()=>{yieldDayFilter=null;fields.Grupo.value=fields.Unidade.value=fields.Dia.value='';const period=referencePeriod();fields.Ano.value=period.year;fields.Mes.value=period.month;if(indicatorMode==='produtividade'){fields.Unidade.value='10';fields.SemanaCheia.checked=false;monthly.resetPosition();}load();};
   function refreshAutomatically(){if(indicatorMode==='rendimento'&&!document.hidden&&!loading)load();}
-  setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);if(productivityOnly){filter.classList.add('cg-productivity-filters');filter.classList.remove('cg-yield-filters');layoutIndicatorMode(indicatorMode);groupFilter.sync(indicatorMode);for(const panel of yieldPanels)panel.hidden=true;indicatorWeekFilter.hidden=false;productivity.root.hidden=false;fields.Unidade.value='10';}load();
+  setInterval(refreshAutomatically,60000);document.addEventListener('visibilitychange',refreshAutomatically);window.PortalFilterUI?.mount(filter);window.PortalFilterUI?.setApplyTask(()=>load());PcpMulti.enhance(filter);monthFilter.sync(indicatorMode);unitFilter.sync(indicatorMode);if(productivityOnly){filter.classList.add('cg-productivity-filters');filter.classList.remove('cg-yield-filters');layoutIndicatorMode(indicatorMode);groupFilter.sync(indicatorMode);for(const panel of yieldPanels)panel.hidden=true;indicatorWeekFilter.hidden=false;productivity.root.hidden=false;fields.Unidade.value='10';}load();
  }
  return {mount};
 })();

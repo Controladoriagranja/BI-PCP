@@ -65,7 +65,8 @@
   for(const key of ['empresa','unidade','secao','transacao'])if(value[key]?.length)result=result.flatMap(r=>value[key].map(v=>({...r,[key]:v})));
   return result;
  }
- async function refresh(){
+ window.PortalFilterUI?.setApplyTask(()=>refresh());
+ async function refresh(){if(window.PortalFilterUI?.defer(()=>refresh(),2))return;
   if(!available)return setup();const id=++generation;abort?.abort();abort=new AbortController();loading=true;
   $('mensagemErro').classList.add('hidden');$('pcpConteudo').replaceChildren();
   const queries=contexts();

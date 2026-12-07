@@ -112,11 +112,11 @@ window.PcpComparativo=(()=>{
     if(periodChanged){viewport.scrollLeft=0;requestAnimationFrame(()=>{if(renderedPeriods[index]===period){chart.resize({width:chartWidth,height:element.clientHeight});viewport.scrollLeft=0;}});}
    });
   }
-  async function load(){
+  async function load(){if(window.PortalFilterUI?.defer(()=>load(),2))return;
    const id=++generation;controller?.abort();controller=new AbortController();loading=true;error.classList.add('hidden');
    const params=general?{}:{pagina:pageNumber,agrupar:'semana'};if(!followLatest){params.inicio=fields.inicio.value;params.fim=fields.fim.value;}if(fields.unidade.value)params.unidade=fields.unidade.value;if(!general&&fields.semana.value)params.semana_filtro=fields.semana.value;
    try{
-    let data=await apiGet(endpoint,params,{signal:controller.signal,silent:true});if(id!==generation)return;
+    let data=await apiGet(endpoint,params,{signal:controller.signal,silent:true});if(id!==generation||window.PortalFilterUI?.isEditing)return;
     if(general&&data.ok===true){if(drilledMonth&&!(data.meses||data.serie||[]).some(row=>row.chave===drilledMonth))drilledMonth=null;const months=drilledMonth||(data.meses||data.serie||[]).map(row=>row.chave).join(',');if(months&&data.mes_diario!==months){data=await apiGet(endpoint,{...params,inicio:data.periodo.inicio,fim:data.periodo.fim,mes_diario:months},{signal:controller.signal,silent:true});if(id!==generation)return;}}
     if(data.ok!==true||(!general&&data.pagina!==pageNumber)||data.contrato!==contract||!Array.isArray(data.serie))throw Error('Resposta incompatível com as medidas do comparativo.');
     render(data);window.PcpReportHeader?.update(data.ultima_atualizacao);const updated=data.ultima_atualizacao?new Date(data.ultima_atualizacao).toLocaleString('pt-BR'):'não informada';lastConfirmed='Dados reais · '+(general?(data.meses||[]).length+' mês(es)':data.serie.length+' semana(s)')+' · período exibido: '+data.periodo.inicio+' a '+data.periodo.fim+' · '+([...fields.unidade.selectedOptions].map(o=>o.textContent).join(', ')||'Todas as unidades')+' · '+(general?'Dia, semana e mês conforme o intervalo':fields.semana.value?[...fields.semana.selectedOptions].map(o=>o.textContent).join(', '):'Todas as semanas')+' · somente dias com abate · até D−1';status.textContent=lastConfirmed;
@@ -129,8 +129,8 @@ window.PcpComparativo=(()=>{
   window.addEventListener('resize',()=>charts.forEach(c=>{const count=c.getOption()?.xAxis?.[0]?.data?.length||0,el=c.getDom(),width=mobileOverview?el.parentElement.clientWidth:Math.max(el.parentElement.clientWidth,count*76+100);el.style.width=width+'px';c.resize({width,height:el.clientHeight});}));
   setInterval(()=>{if(!document.hidden&&!loading)load();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!loading)load();});
-  if(groupNumber>=1&&groupNumber<=4)window.matchMedia('(max-width:767px)').addEventListener('change',()=>location.reload());
-  PcpMulti.enhance(filter);load();
+  
+  window.PortalFilterUI?.mount(filter);window.PortalFilterUI?.setApplyTask(()=>load());PcpMulti.enhance(filter);load();
  }
  return {mount};
 })();

@@ -1,3 +1,4 @@
+"use strict";
 /**
  * Cliente HTTP do BI PCP.
  *
@@ -29,17 +30,14 @@ const ApiActivity = (() => {
       notice.id = "apiFilterProgress";
       notice.className = "api-filter-progress hidden";
       notice.setAttribute("role", "status");
-      if (typeof notice.showPopover === "function") notice.setAttribute("popover", "manual");
       notice.setAttribute("aria-live", "polite");
       notice.textContent = "Aplicando filtros…";
       document.body.appendChild(notice);
+      window.PortalFilterUI?.placeActivity(notice);
     }
     notice.classList.toggle("hidden", pending === 0);
-    if (notice.hasAttribute("popover")) {
-      if (pending > 0 && !notice.matches(":popover-open")) notice.showPopover();
-      else if (pending === 0 && notice.matches(":popover-open")) notice.hidePopover();
-    }
   }
+  if(typeof document!=="undefined")Promise.resolve().then(update);
   return { begin() {
     pending++; update();
     let finished = false;

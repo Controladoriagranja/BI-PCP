@@ -72,7 +72,8 @@ window.ApiScreen = (() => {
       filtersEndpoint:endpoint("filtros"), contextProvider:context, includeDependentRefresh:false, optionsObserver:onOptions,
       onChange:() => refresh()});
     filters.register();
-    async function refresh() {
+    window.PortalFilterUI?.setApplyTask(()=>refresh());
+    async function refresh() {if(window.PortalFilterUI?.defer(()=>refresh(),2))return;
       const id = ++requestId;
       abort?.abort(); abort = new AbortController();
       clear(); clearCharts();

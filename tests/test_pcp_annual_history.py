@@ -41,6 +41,9 @@ def main():
    for width in [1920,1366,390]:
     page=browser.new_page(viewport={'width':width,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{server.server_port}/test.html?relatorio=g8&ano=2026&mes=12');page.wait_for_selector('#cgMensal [data-cg-annual]')
+    assert page.locator('#cgDiario .cg-table thead tr').first.locator('th').nth(1).inner_text()=='Meta / Cirúrgico'
+    assert page.locator('#cgMensal .cg-table thead tr').first.locator('th').nth(1).inner_text()=='Meta / Cirúrgico'
+    assert page.evaluate("Array.from({length:16},(_,i)=>PcpAnnualHistory.referenceLabel({ordem:i+1}))")==['Cirúrgico']*10+['Meta']*6
     assert page.locator('#cgDiario [data-cg-annual]').count()==0
     assert page.locator('#cgDiario [data-cg-daily]').count()==4
     assert page.locator('#pcpConteudo [data-cg-indicator="1"]').count()==0

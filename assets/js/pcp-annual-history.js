@@ -8,6 +8,7 @@ window.PcpAnnualHistory=(()=>{
   const label=(mode==='diario'?'Ver evolução diária: ':'Ver histórico mensal do ano: ')+indicator.nome;
   return '<button type="button" class="cg-annual-button" data-cg-'+(mode==='diario'?'daily':'annual')+'="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
+ const referenceLabel=indicator=>Number(indicator.ordem)<=10?'Cirúrgico':'Meta';
  const value=(v,indicator)=>v==null?'—':(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
  function seriesFor(payload,indicator,keys,years,mode='mensal',visibleKeys=keys){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
@@ -102,7 +103,7 @@ window.PcpAnnualHistory=(()=>{
       references.push({name,targets,color:dailyTarget===60?'#bd7200':'#555555'});
      }
     }else if(indicator.meta!=null&&Number.isFinite(Number(indicator.meta))){
-     const meta=Number(indicator.meta),name=(indicator.ordem===16?'Meta':'Cirúrgico')+' · '+value(meta,indicator);
+     const meta=Number(indicator.meta),name=referenceLabel(indicator)+' · '+value(meta,indicator);
      references.push({name,targets:data.periods.map(()=>meta),color:'#bd7200'});
     }
     for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,step:indicator.unidade==='min'&&!daily?'middle':false,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},markLine:ref.targets.length&&new Set(ref.targets).size===1?{silent:true,symbol:'none',lineStyle:{color:ref.color,width:1.5,type:'dashed'},label:{show:false},data:[{yAxis:ref.targets[0]}]}:undefined,z:1});
@@ -131,5 +132,5 @@ window.PcpAnnualHistory=(()=>{
   }
   return {open,clearCache:()=>cache.clear()};
  }
- return {button,create,seriesFor};
+ return {button,create,seriesFor,referenceLabel};
 })();

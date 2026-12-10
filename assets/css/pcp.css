@@ -220,7 +220,7 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .cg-chart-filters .checkbox-multiselect-search-wrap{flex:none}
 .pcp-report .cg-chart-filters .checkbox-multiselect-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
 .pcp-report .cg-chart-filters .checkbox-option{flex-shrink:0}
-.pcp-report .cg-table{--cg-fixed-indicator:250px;--cg-fixed-reference:90px}
+.pcp-report .cg-table{--cg-fixed-indicator:250px;--cg-fixed-reference:116px}
 .pcp-report .cg-table tbody tr>:first-child,.pcp-report .cg-table thead tr:first-child>:first-child{width:var(--cg-fixed-indicator);min-width:var(--cg-fixed-indicator);max-width:var(--cg-fixed-indicator);white-space:normal;box-sizing:border-box}
 .pcp-report .cg-table tbody tr>:nth-child(2),.pcp-report .cg-table thead tr:first-child>:nth-child(2){position:sticky;left:var(--cg-fixed-indicator);width:var(--cg-fixed-reference);min-width:var(--cg-fixed-reference);max-width:var(--cg-fixed-reference);box-sizing:border-box;z-index:2;background:var(--card,#fff);box-shadow:1px 0 #ded8d0}
 .pcp-report .cg-table tbody tr:nth-child(even)>:nth-child(2){background:var(--muted,#f7f5f1)}
@@ -963,3 +963,6 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .cg-annual-scroll::-webkit-scrollbar-thumb{background:#999;border-radius:5px}
 .pcp-report .cg-annual-scroll[hidden]{display:none}
 @media(max-width:700px){.pcp-report .cg-annual-header{padding:14px;flex-wrap:wrap}.pcp-report .cg-annual-header h2{font-size:16px}.pcp-report .cg-annual-body{padding:10px}.pcp-report .cg-annual-actions{margin-left:auto}}
+
+/* A referencia compartilhada deve caber tambem nas colunas fixas do celular. */
+.pcp-report .cg-table thead tr:first-child>th:nth-child(2){white-space:normal;line-height:1.25;text-align:center;vertical-align:middle;overflow-wrap:normal}

@@ -973,7 +973,7 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .cg-dialog.balanca-dialog{height:94dvh;max-height:94dvh;overflow:hidden}
 .pcp-report .balanca-dialog[open]{display:flex;flex-direction:column}
 .balanca-dialog>.cg-stops-header{flex:none;background:var(--card,#fff);z-index:3}
-.balanca-dialog>.cg-stops-body{flex:1;min-height:0;overflow:auto;align-content:start}
+.balanca-dialog>.cg-stops-body{flex:1;min-height:0;overflow:auto;align-content:start;grid-auto-rows:max-content}
 .balanca-header-actions,.balanca-cfop-pages{display:flex;align-items:center;gap:10px}
 .balanca-dialog .balanca-summary{max-height:36dvh;overflow:auto;flex-shrink:0}
 .balanca-dialog .balanca-detail{max-height:45dvh;min-height:150px;overflow:auto}
@@ -983,3 +983,6 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .balanca-clickable{cursor:pointer}.balanca-clickable:hover{outline:1px solid var(--primary,#7a1726);outline-offset:-1px}
 .balanca-link:focus-visible{outline:2px solid var(--primary,#7a1726);outline-offset:2px}
 .balanca-hint{font-size:12px;margin:0}.balanca-cfop-pages[hidden]{display:none}
+
+.balanca-summary .balanca-selected{outline:1px solid var(--primary,#7a1726);outline-offset:-1px}.balanca-summary .balanca-selected .balanca-link{font-weight:700}
+.balanca-dialog .pcp-table-scroll{scroll-padding-block-start:90px}

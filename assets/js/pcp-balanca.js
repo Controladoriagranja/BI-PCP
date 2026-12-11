@@ -7,8 +7,8 @@ window.PcpBalanca=(()=>{
  const table=(head,rows,compact=false,total=null)=>'<table'+(compact?' style="table-layout:fixed;min-width:1200px;width:100%"':'')+'><thead><tr>'+head.map(v=>'<th'+(compact?' style="white-space:normal;overflow-wrap:anywhere;padding:12px 4px"':'')+'>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody>'+(total?'<tfoot><tr class="cg-stops-total" style="font-weight:700">'+total.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
  function create(api){
   const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-stops-dialog balanca-dialog';dialog.setAttribute('aria-label','Conferência dos bloqueios de balança');
-  dialog.innerHTML='<header class="cg-stops-header"><div><h2>Bloqueio balança</h2><p>Referência: Dt Saída · Cargas válidas com bloqueio vinculado · Meta: até 20%</p></div><div class="balanca-header-actions"><button type="button" class="if-button balanca-formula" title="Como os cálculos são feitos" aria-label="Como os cálculos são feitos" aria-haspopup="dialog">ƒx</button><button type="button" class="button balanca-close">Fechar</button></div></header><div class="cg-stops-body"><div class="cg-stops-view-filter"><label>Unidade<select id="balancaUnidade"><option value="">Todas</option><option value="10">Ave Nova</option><option value="111">Real Alimentos</option></select></label></div><p class="balanca-status" role="status"></p><div class="balanca-summary pcp-table-scroll"></div><p class="balanca-hint">Clique em um modal, no total ou em um romaneio para conferir o faturamento no CFOP.</p><h3>Ocorrências de bloqueio</h3><p>Uma carga pode ter várias ocorrências e entra uma vez por dia no percentual, pela Dt Saída. A Data Bloqueio original é preservada para conferência.</p><div class="balanca-detail pcp-table-scroll"></div></div>';
-  document.body.append(dialog);let context={},controller,generation=0;
+  dialog.innerHTML='<header class="cg-stops-header"><div><h2>Bloqueio balança</h2><p>Referência: Dt Saída · Cargas válidas com bloqueio vinculado · Meta: até 20%</p></div><div class="balanca-header-actions"><button type="button" class="if-button balanca-formula" title="Como os cálculos são feitos" aria-label="Como os cálculos são feitos" aria-haspopup="dialog">ƒx</button><button type="button" class="button balanca-close">Fechar</button></div></header><div class="cg-stops-body"><div class="cg-stops-view-filter"><label>Unidade<select id="balancaUnidade"><option value="">Todas</option><option value="10">Ave Nova</option><option value="111">Real Alimentos</option></select></label></div><p class="balanca-status" role="status"></p><div class="balanca-summary pcp-table-scroll"></div><p class="balanca-hint">Clique em um modal para filtrar as ocorrências abaixo. TOTAL mostra todas. Clique no romaneio para consultar o CFOP.</p><h3>Ocorrências de bloqueio</h3><p class="balanca-occurrence-scope balanca-hint" role="status"></p><p>Uma carga pode ter várias ocorrências e entra uma vez por dia no percentual, pela Dt Saída. A Data Bloqueio original é preservada para conferência.</p><div class="balanca-detail pcp-table-scroll"></div></div>';
+  document.body.append(dialog);let context={},controller,generation=0,details=[],activeModal=null;
   const find=s=>dialog.querySelector(s),select=find('select');PcpMulti.enhance(find('.cg-stops-view-filter'));
   find('.balanca-formula').onclick=()=>IndicatorFormulas.open('Bloqueio balança');
   find('.balanca-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{generation++;controller?.abort();});
@@ -31,8 +31,22 @@ window.PcpBalanca=(()=>{
   }
   invoiceFind('.balanca-cfop-prev').onclick=()=>{invoicePage--;loadInvoices();};invoiceFind('.balanca-cfop-next').onclick=()=>{invoicePage++;loadInvoices();};
   function openInvoices(filters,label){invoiceContext={...context,unidade:select.value||'10,111',...filters};invoicePage=1;invoiceFind('.balanca-cfop-scope').textContent=label+' · Romaneios bloqueados válidos';if(!invoices.open)invoices.showModal();loadInvoices();}
-  function invoiceLink(row,column,filters,label){
-   const cell=row.cells[column],button=document.createElement('button');button.type='button';button.className='balanca-link';button.textContent=cell.textContent;button.title='Ver faturamento CFOP: '+label;cell.replaceChildren(button);row.classList.add('balanca-clickable');row.onclick=()=>openInvoices(filters,label);
+  function rowLink(row,column,label,action){
+   const cell=row.cells[column],button=document.createElement('button');button.type='button';button.className='balanca-link';button.textContent=cell.textContent;button.title=label;cell.replaceChildren(button);row.classList.add('balanca-clickable');row.onclick=action;return button;
+  }
+  function invoiceLink(row,column,filters,label){rowLink(row,column,'Ver faturamento CFOP: '+label,()=>openInvoices(filters,label));}
+  function selectModal(filter){
+   activeModal=filter;
+   find('.balanca-summary').querySelectorAll('tbody tr,tfoot tr').forEach(row=>{const selected=filter?row.dataset.unit===filter.unidade&&row.dataset.modal===filter.modal:row.parentElement.tagName==='TFOOT';row.classList.toggle('balanca-selected',selected);row.querySelector('.balanca-link')?.setAttribute('aria-pressed',String(selected));});
+   renderDetails();
+  }
+  function renderDetails(){
+   const rows=activeModal?details.filter(r=>r.unidade===activeModal.unidade&&r.modal_veiculo===activeModal.modal):details;
+   const label=activeModal?name(activeModal.unidade)+' · '+activeModal.modal:'Todos os modais';
+   find('.balanca-occurrence-scope').textContent=label+' · '+rows.length+' ocorrência(s)'+(rows.length?'':' · Nenhuma ocorrência de bloqueio nesta seleção.');
+    find('.balanca-detail').innerHTML=table(['Dt Saída','Data bloqueio','Unidade','Romaneio','Ordem de carga','Pesagem','Placa','Modal do veículo','Hora bloqueio','Destino','Data destino','Diferença kg','Diferença %','Início expedição','Fim expedição','Tempo expedição','Usuário expedição','Responsável','Observação'],rows.map(r=>[day(r.data_referencia||r.datas_saida?.[0]),day(r.data_bloqueio),name(r.unidade),r.romaneio,r.ordem_carga,r.pesagem,r.placa,r.modal_veiculo,r.hora_bloqueio,r.destino,r.data_destino,r.diferenca_kg,r.diferenca_percentual,[r.expedicao?.data_inicio,r.expedicao?.hora_inicio].filter(Boolean).join(' ')||'—',[r.expedicao?.data_final,r.expedicao?.hora_final].filter(Boolean).join(' ')||'—',r.expedicao?.tempo_expedicao,r.expedicao?.usuario_expedicao,r.responsavel,r.observacao]));
+   find('.balanca-detail').querySelectorAll('tbody tr').forEach((row,i)=>{const r=rows[i];invoiceLink(row,3,{unidade:r.unidade,romaneio:r.romaneio},name(r.unidade)+' · Romaneio '+r.romaneio);});
+   find('.balanca-detail').scrollTop=0;
   }
   dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
   async function load(){
@@ -43,15 +57,14 @@ window.PcpBalanca=(()=>{
     find('.balanca-status').textContent=day(result.inicio)+' a '+day(result.fim)+' · '+result.detalhes.length+' ocorrência(s) · '+(result.resumo.every(r=>r.completa)?'Fontes conferidas':'Cobertura incompleta: percentual indisponível');
     const summaryRow=r=>[r.unidade==='TOTAL'?'TOTAL':name(r.unidade),r.modal_veiculo,r.bloqueadas,r.cargas_validas,pct(r.percentual),money(r.faturamento_bloqueados),num(r.peso_faturado_kg),num(r.valor_medio_kg,4),num(r.peso_bloqueado_kg),money(r.prejuizo_estimado)];
     find('.balanca-summary').innerHTML=table(['Unidade','Modal do veículo','Cargas bloqueadas','Cargas válidas','Bloqueio (%)','Faturamento dos bloqueados','Peso faturado (kg)','Valor médio (R$/kg)','Peso bloqueado (kg)','Prejuízo estimado'],result.resumo_modais.map(summaryRow),true,summaryRow(result.total_modais));
-    find('.balanca-summary').querySelectorAll('tbody tr').forEach((row,i)=>{const r=result.resumo_modais[i];invoiceLink(row,1,{unidade:r.unidade,modal:r.modal_veiculo},name(r.unidade)+' · '+r.modal_veiculo);});
-    invoiceLink(find('.balanca-summary tfoot tr'),0,{},'Total da seleção');
+    find('.balanca-summary').querySelectorAll('tbody tr').forEach((row,i)=>{const r=result.resumo_modais[i];row.dataset.unit=r.unidade;row.dataset.modal=r.modal_veiculo;rowLink(row,1,'Filtrar ocorrências: '+name(r.unidade)+' · '+r.modal_veiculo,()=>selectModal({unidade:r.unidade,modal:r.modal_veiculo}));});
+    rowLink(find('.balanca-summary tfoot tr'),0,'Mostrar ocorrências de todos os modais',()=>selectModal(null));
     const completed=result.resumo.reduce((n,r)=>n+(r.cargas_com_expedicao_complementada||0),0),conflicts=result.resumo.reduce((n,r)=>n+(r.cargas_com_conflito_expedicao||0),0);
     if(completed)find('.balanca-status').textContent+=' · Expedição atualizada em '+completed+' carga(s)';
     if(conflicts)find('.balanca-status').textContent+=' · '+conflicts+' carga(s) com divergência de expedição para conferir';
     const missing=result.resumo.reduce((n,r)=>n+(r.romaneios_sem_faturamento?.length||0),0);
     if(missing)find('.balanca-status').textContent+=' · Valor indisponível: '+missing+' romaneio(s) sem faturamento e peso válidos';
-    find('.balanca-detail').innerHTML=table(['Dt Saída','Data bloqueio','Unidade','Romaneio','Ordem de carga','Pesagem','Placa','Modal do veículo','Hora bloqueio','Destino','Data destino','Diferença kg','Diferença %','Início expedição','Fim expedição','Tempo expedição','Usuário expedição','Responsável','Observação'],result.detalhes.map(r=>[day(r.data_referencia||r.datas_saida?.[0]),day(r.data_bloqueio),name(r.unidade),r.romaneio,r.ordem_carga,r.pesagem,r.placa,r.modal_veiculo,r.hora_bloqueio,r.destino,r.data_destino,r.diferenca_kg,r.diferenca_percentual,[r.expedicao?.data_inicio,r.expedicao?.hora_inicio].filter(Boolean).join(' ')||'—',[r.expedicao?.data_final,r.expedicao?.hora_final].filter(Boolean).join(' ')||'—',r.expedicao?.tempo_expedicao,r.expedicao?.usuario_expedicao,r.responsavel,r.observacao]));
-    find('.balanca-detail').querySelectorAll('tbody tr').forEach((row,i)=>{const r=result.detalhes[i];invoiceLink(row,3,{unidade:r.unidade,romaneio:r.romaneio},name(r.unidade)+' · Romaneio '+r.romaneio);});
+    details=result.detalhes;selectModal(null);
    }catch(error){if(id===generation&&error.name!=='AbortError')find('.balanca-status').textContent='Não foi possível conferir os bloqueios. '+error.message;}
   }
   select.onchange=load;

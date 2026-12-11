@@ -998,7 +998,7 @@ window.PcpCirurgico=(()=>{
    refreshHeads();
    refreshMonthly();
    productivity.render();
-   if(!data)return;document.body.dataset.pcpStops=String(data.indicadores.some(r=>r.ordem===15));const keys=selectedColumns(),rows=data.indicadores.filter(r=>PcpMulti.includes(fields.Grupo.value,r.ordem<=8?'familias':'producao'));
+   if(!data)return;document.body.dataset.pcpBalanca=String(data.indicadores.some(r=>r.ordem===17));document.body.dataset.pcpStops=String(data.indicadores.some(r=>r.ordem===15));const keys=selectedColumns(),rows=data.indicadores.filter(r=>PcpMulti.includes(fields.Grupo.value,r.ordem<=8?'familias':'producao'));
    function table(blocks,monthly){
     if(!blocks.length)return '<p class="pcp-report-notice">Sem dados para o período selecionado.</p>';
     const header=blocks.map((b,bi)=>'<th '+('class="cg-day-group cg-day-band-'+bi%2+'" ')+'colspan="'+keys.length+'">'+esc(monthly?b.mes.split('-').reverse().join('/'):b.data.split('-').reverse().join('/'))+'</th>').join('');

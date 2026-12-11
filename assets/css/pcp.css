@@ -966,3 +966,6 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 
 /* A referencia compartilhada deve caber tambem nas colunas fixas do celular. */
 .pcp-report .cg-table thead tr:first-child>th:nth-child(2){white-space:normal;line-height:1.25;text-align:center;vertical-align:middle;overflow-wrap:normal}
+
+.cg-stops-body .balanca-summary .pcp-sort-button{white-space:normal;overflow-wrap:anywhere;max-width:100%;line-height:1.4}
+.cg-stops-body .balanca-summary tfoot td{padding:10px 4px}

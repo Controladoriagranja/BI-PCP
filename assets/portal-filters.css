@@ -92,3 +92,6 @@
 }
 
 .portal-update-meta{display:grid;gap:5px;font-size:11px;white-space:nowrap}.portal-update-meta strong{font-size:12px}.brand-row .api-header-status{margin-left:auto}.brand-row:has(.api-header-status){flex-wrap:wrap}
+
+/* A cópia de limpar filtros pertence ao painel móvel; no desktop, usar o botão original na barra. */
+.portal-filter-home>.portal-mobile-clear{display:none!important}

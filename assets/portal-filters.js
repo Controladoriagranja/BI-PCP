@@ -171,7 +171,7 @@
   root=card;
   const home=document.createElement('div');home.className='portal-filter-home';card.before(home);
   const originalClear=[...card.querySelectorAll('button')].find(b=>/limpar filtros|limpar seleção|^limpar$/i.test(b.textContent.trim()));
-  const clear=document.createElement('button');clear.type='button';clear.className='button secondary';clear.textContent='Limpar filtros';clear.hidden=!originalClear;home.append(clear);
+  const clear=document.createElement('button');clear.type='button';clear.className='button secondary portal-mobile-clear';clear.textContent='Limpar filtros';clear.hidden=!originalClear;home.append(clear);
   if(originalClear){originalClear.classList.add('portal-original-clear');clear.onclick=()=>{changed();originalClear.click();panel.update();};}
   card.addEventListener('change',changed,true);
   card.addEventListener('click',e=>{if(e.target.closest('[data-mode],.portal-original-clear'))changed();},true);

@@ -1010,6 +1010,13 @@ window.PcpCirurgico=(()=>{
   function scrollTablesToLatest(){
    for(const id of ['cgDiario','cgMensal']){
     const element=document.getElementById(id),table=element.querySelector('table');
+    if(table&&!mobile){
+     const style=getComputedStyle(table),indicator=parseFloat(style.getPropertyValue('--cg-fixed-indicator'))||250,reference=parseFloat(style.getPropertyValue('--cg-fixed-reference'))||116;
+     const columns=[...table.querySelectorAll('col')],count=selectedColumns().length,groups=(columns.length-2)/count;
+     const width=Math.max(96,(element.clientWidth-indicator-reference)/(Math.min(groups,4)*count));
+     columns.forEach((col,i)=>col.style.width=(i===0?indicator:i===1?reference:width)+'px');
+     table.style.width=(indicator+reference+(columns.length-2)*width)+'px';
+    }
     if(mobile&&table){
      const cells=table.querySelector('thead tr')?.cells,fixed=cells?cells[0].getBoundingClientRect().width+cells[1].getBoundingClientRect().width:140,count=selectedColumns().length,width=Math.max(30,(element.clientWidth-fixed)/count);
      table.style.setProperty('--cg-day-column',width+'px');table.style.width=(fixed+(table.querySelectorAll('col').length-2)*width)+'px';table.querySelectorAll('col').forEach((col,i)=>{if(i>1)col.style.width=width+'px';});PcpMobileScroll.table(element,{latest:true,snap:count*width});

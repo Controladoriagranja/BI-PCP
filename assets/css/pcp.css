@@ -986,3 +986,9 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 
 .balanca-summary .balanca-selected{outline:1px solid var(--primary,#7a1726);outline-offset:-1px}.balanca-summary .balanca-selected .balanca-link{font-weight:700}
 .balanca-dialog .pcp-table-scroll{scroll-padding-block-start:90px}
+
+/* Fixar cada célula mantém datas e valores no mesmo plano durante a rolagem. */
+.pcp-report .cg-table thead{position:static;z-index:auto}
+.pcp-report .cg-table thead th{position:sticky;top:0;z-index:3;background:var(--card,#fff)}
+.pcp-report .cg-table thead tr:nth-child(2)>th{position:sticky;top:var(--cg-header-row-height,26px);z-index:3}
+.pcp-report .cg-table thead tr:first-child>th:nth-child(-n+2){position:sticky;top:0;z-index:5}

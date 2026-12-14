@@ -980,7 +980,17 @@ window.PcpCirurgico=(()=>{
    fields.Unidade.value=['10','111'].includes(overviewEntry.get('unidade'))?overviewEntry.get('unidade'):'';
   }
 
-  function scrollTablesToLatest(){for(const id of ['cgDiario','cgMensal']){const element=document.getElementById(id);if(mobile&&element.querySelector('table')){const cells=element.querySelector('thead tr')?.cells,fixed=cells?cells[0].getBoundingClientRect().width+cells[1].getBoundingClientRect().width:140,count=selectedColumns().length,width=Math.max(30,(element.clientWidth-fixed)/count);const table=element.querySelector('table');table.style.setProperty('--cg-day-column',width+'px');table.style.width=(fixed+(table.querySelectorAll('col').length-2)*width)+'px';table.querySelectorAll('col').forEach((col,i)=>{if(i>1)col.style.width=width+'px';});PcpMobileScroll.table(element,{latest:true,snap:count*width});}element.scrollLeft=element.scrollWidth;}}
+  function scrollTablesToLatest(){
+   for(const id of ['cgDiario','cgMensal']){
+    const element=document.getElementById(id),table=element.querySelector('table');
+    if(mobile&&table){
+     const cells=table.querySelector('thead tr')?.cells,fixed=cells?cells[0].getBoundingClientRect().width+cells[1].getBoundingClientRect().width:140,count=selectedColumns().length,width=Math.max(30,(element.clientWidth-fixed)/count);
+     table.style.setProperty('--cg-day-column',width+'px');table.style.width=(fixed+(table.querySelectorAll('col').length-2)*width)+'px';table.querySelectorAll('col').forEach((col,i)=>{if(i>1)col.style.width=width+'px';});PcpMobileScroll.table(element,{latest:true,snap:count*width});
+    }
+    if(table?.tHead?.rows[0])table.style.setProperty('--cg-header-row-height',table.tHead.rows[0].offsetHeight+'px');
+    element.scrollLeft=element.scrollWidth;
+   }
+  }
   if(mobile)document.querySelector('#cgDiario').previousElementSibling.insertAdjacentHTML('beforeend','<p class="ef-mobile-units">AN · Ave Nova &nbsp; / &nbsp; RA · Real Alimentos<br>1º / 2º · Turnos da Ave Nova</p>');
   const tableObserver=new ResizeObserver(()=>scrollTablesToLatest());for(const id of ['cgDiario','cgMensal'])tableObserver.observe(document.getElementById(id));
   function renderStopsWarning(){

@@ -936,23 +936,49 @@ window.PcpCirurgico=(()=>{
 
   }
   const balancaDetails=PcpBalanca.create(apiGet);
+  function sourceDates(dates){
+   return [...new Set(dates.flatMap(d=>(data.dias.find(b=>b.data===d)?.datas_origem)||[d]))].sort();
+  }
+  function detailDates(period,monthly=false){
+   if(monthly){
+    const days=[],last=new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5,7)),0)).toISOString().slice(0,10);
+    for(let d=new Date(period+'-01T12:00:00Z');d.toISOString().slice(0,10)<=last;d.setUTCDate(d.getUTCDate()+1)){
+     const day=d.toISOString().slice(0,10);if(day>data.data_limite)break;
+     if(d.getUTCDay()===0)continue;
+     if(d.getUTCDay()===1){const sun=new Date(d);sun.setUTCDate(sun.getUTCDate()-1);days.push(sun.toISOString().slice(0,10));}days.push(day);
+    }
+    return [...new Set(days)].sort();
+   }
+   return sourceDates(period?[period]:data.dias.filter(d=>PcpMulti.includes(fields.Dia.value,d.data)).map(d=>d.data));
+  }
+  function sourceQuery(dates){return {ano:[...new Set(dates.map(d=>d.slice(0,4)))].join(','),mes:[...new Set(dates.map(d=>String(Number(d.slice(5,7)))))].join(','),dias:dates.join(',')};}
   function openBalanca(period,monthly=false,unit){
-   const dates=period?[period]:data.dias.filter(d=>PcpMulti.includes(fields.Dia.value,d.data)).map(d=>String(d.data));
+   const dates=detailDates(period,monthly);
    if(!dates.length)return;dates.sort();
-   const inicio=monthly?period+'-01':dates[0],fim=monthly?new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5,7)),0)).toISOString().slice(0,10):dates.at(-1);
-   const selected=unit?[unit]:selectedColumns().filter(k=>['10','111'].includes(k));balancaDetails.open({inicio,fim,dias:monthly?undefined:dates.join(','),unidade:selected.join(',')||'10,111'});
+   const inicio=dates[0],fim=dates.at(-1);
+   const selected=unit?[unit]:selectedColumns().filter(k=>['10','111'].includes(k));balancaDetails.open({inicio,fim,dias:dates.join(','),unidade:selected.join(',')||'10,111'});
   }
   const stopDetails=PcpParadas.create(apiGet);
   const annualHistory=PcpAnnualHistory.create(apiGet);
   const condDetails=PcpCondenacoes.create(apiGet);
-  function openCond(overrides={}){const selected=selectedColumns();condDetails.open({ano:data.ano,mes:data.mes,dias:fields.Dia.value,visao:selected.length===1?selected[0]:'geral',...overrides});}
+  function sourceDetailQuery(overrides={}){
+   if(overrides.dias)return sourceQuery(sourceDates(overrides.dias.split(',')));
+   const period=overrides.ano&&overrides.mes&&!overrides.mes.includes(',')?overrides.ano+'-'+String(overrides.mes).padStart(2,'0'):undefined;
+   return sourceQuery(detailDates(period,!!period));
+  }
+  function openCond(overrides={}){
+   const selected=selectedColumns();condDetails.open({visao:selected.length===1?selected[0]:'geral',...overrides,...sourceDetailQuery(overrides)});
+  }
   function productivityStopDetailReference(cell){
    if(!cell.closest('#cgProdutividade'))return null;
    const periods=cell.dataset.cgPeriods?.split(','),dates=periods?null:(cell.dataset.cgDates||cell.dataset.cgDate).split(',');
    const snapshot=periods?monthlyState:{...headsState,rows:[...headsState.rows,...(monthlyState.rows||[])],turnosRows:[...headsState.rows,...(monthlyState.turnosRows||[])],paradasDias:data?.dias||[]};
    return view=>productivityStopsReference(snapshot,{dates,periods},view);
   }
-  function openStops(overrides={}){const selected=selectedColumns();stopDetails.open({ano:data.ano,mes:data.mes,dias:fields.Dia.value,visao:selected.length===1?selected[0]:'geral',...overrides});}
+  function openStops(overrides={}){
+   const selected=selectedColumns(),query={ano:data.ano,mes:data.mes,dias:fields.Dia.value,visao:selected.length===1?selected[0]:'geral',...overrides};
+   stopDetails.open(indicatorMode==='rendimento'?{...query,...sourceDetailQuery(overrides)}:query);
+  }
   function openPlan(period,monthly,unit){
    const q=new URLSearchParams({relatorio:'g6',somente:'aderencia',unidade:unit||selectedColumns().filter(k=>['10','111'].includes(k)).join(',')||'10,111'});
    const years=String(data.ano).split(',').map(Number),months=period&&monthly?[Number(period.slice(5,7))]:String(data.mes).split(',').map(Number);
@@ -961,6 +987,7 @@ window.PcpCirurgico=(()=>{
    const last=new Date(Date.UTC(lastYear,lastMonth,0)).toISOString().slice(0,10);
    q.set('inicio',period&&!monthly?period:first);q.set('fim',period&&!monthly?period:last);q.set('mes',months.join(','));
    if(!period&&fields.Dia.value)q.set('dias',PcpMulti.values(fields.Dia.value).join(','));
+   const original=detailDates(period,monthly);if(original.length){q.set('inicio',original[0]);q.set('fim',original.at(-1));q.set('dias',original.join(','));q.set('mes',sourceQuery(original).mes);}
    q.set('retorno',location.search);location.href='index.html?'+q;
   }
   function openLine(order){if(!data)return;activeIndicator=order;mobileLinePeriod='';if(!dialog.open)dialog.showModal();renderLine();}
@@ -1010,6 +1037,7 @@ window.PcpCirurgico=(()=>{
    productivity.render();
    if(!data)return;document.body.dataset.pcpBalanca=String(data.indicadores.some(r=>r.ordem===17));document.body.dataset.pcpStops=String(data.indicadores.some(r=>r.ordem===15));const keys=selectedColumns(),rows=data.indicadores.filter(r=>PcpMulti.includes(fields.Grupo.value,r.ordem<=8?'familias':'producao'));
    function table(blocks,monthly){
+    if(!monthly)blocks=blocks.filter(b=>keys.some(k=>rows.some(r=>b.valores[k]?.[r.ordem-1]!=null)));
     if(!blocks.length)return '<p class="pcp-report-notice">Sem dados para o período selecionado.</p>';
     const header=blocks.map((b,bi)=>'<th '+('class="cg-day-group cg-day-band-'+bi%2+'" ')+'colspan="'+keys.length+'">'+esc(monthly?b.mes.split('-').reverse().join('/'):b.data.split('-').reverse().join('/'))+'</th>').join('');
     return '<table class="cg-table"><colgroup><col class="cg-indicator-col"><col class="cg-reference-col">'+blocks.map(()=>keys.map(()=>'<col>').join('')).join('')+'</colgroup><thead><tr><th rowspan="2">Indicador</th><th rowspan="2">Meta / Cirúrgico</th>'+header+'</tr><tr>'+blocks.map((b,bi)=>keys.map((k,ki)=>'<th'+(' class="cg-day-band-'+bi%2+(ki===0?' cg-day-start':'')+'"')+'>'+esc(mobile?({'1':'1º AN','2':'2º AN','10':'AN','111':'RA'}[k]||cols[k]):cols[k])+'</th>').join('')).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th class="cg-monthly-indicator">'+PcpAnnualHistory.button(r,monthly?'mensal':'diario')+([11,15,16,17].includes(r.ordem)?'<button type="button" class="cg-indicator-button" data-cg-indicator="'+r.ordem+'" aria-haspopup="dialog" title="Ver resumo e ocorrências">'+esc(r.nome)+'</button>':'<span>'+esc(r.nome)+'</span>')+'</th><td class="cg-target" title="'+esc(r.meta_descricao||'')+'">'+stopReference(r,blocks,keys)+'</td>'+blocks.map((b,bi)=>keys.map((k,ki)=>{const v=b.valores[k]?.[r.ordem-1],target=r.unidade==='min'?(b.metas_paradas?.[k]??r.metas_por_coluna?.[k]):r.meta,band=indicatorBand(v,target,r),good=band==='cg-good';return '<td class="'+band+(' cg-day-band-'+bi%2+(ki===0?' cg-day-start':''))+'" title="'+(r.ordem===17?(b.bloqueio_base?.[k]?.por_turno_disponivel===false&&['1','2'].includes(k)?'Sem separação por turno na fonte':(b.bloqueio_base?.[k]?.bloqueadas??'—')+' cargas bloqueadas / '+(b.bloqueio_base?.[k]?.cargas??'—')+' cargas · Data do bloqueio · '+(b.bloqueio_base?.[k]?.completa?'Fontes conferidas':'Cobertura incompleta')):v==null?'Sem base disponível':target==null?'Meta a definir':({'cg-good':'Meta atingida','cg-warning':'Até 1% fora da meta','cg-orange':'Acima de 1% e abaixo de 3% fora da meta','cg-bad':'3% ou mais fora da meta'}[band]||'Sem referência válida')+(r.unidade==='min'?' · Meta do período: '+indicatorValue(target,r):''))+'">'+((r.unidade==='min'||r.ordem===11||r.ordem===16||r.ordem===17)&&v!=null?'<button type="button" class="cg-indicator-button" '+(r.ordem===17?'data-cg-balanca':r.ordem===16?'data-cg-plan':r.ordem===11?'data-cg-cond':'data-cg-stop')+'="'+k+'" data-cg-date="'+esc(monthly?b.mes:b.data)+'" data-cg-monthly="'+monthly+'" title="Ver resumo e ocorrências">'+indicatorValue(v,r)+(r.ordem===15&&k==='10'&&(data.conciliacao_paradas?.divergencias||[]).some(x=>monthly?x.data.startsWith(b.mes):x.data===b.data)?' <span title="Diferença entre o geral e a soma dos turnos; veja o aviso de conferência" aria-label="Divergência nas paradas">⚠</span>':'')+'</button>':indicatorValue(v,r))+'</td>';}).join('')).join('')+'</tr>').join('')+'</tbody></table>';

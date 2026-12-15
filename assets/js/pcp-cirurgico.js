@@ -1013,7 +1013,7 @@ window.PcpCirurgico=(()=>{
     if(table&&!mobile){
      const style=getComputedStyle(table),indicator=parseFloat(style.getPropertyValue('--cg-fixed-indicator'))||250,reference=parseFloat(style.getPropertyValue('--cg-fixed-reference'))||116;
      const columns=[...table.querySelectorAll('col')];
-     const width=96;
+     const width=Math.max(96,(element.clientWidth-indicator-reference)/Math.max(1,columns.length-2));
      columns.forEach((col,i)=>col.style.width=(i===0?indicator:i===1?reference:width)+'px');
      table.style.width=(indicator+reference+(columns.length-2)*width)+'px';
     }

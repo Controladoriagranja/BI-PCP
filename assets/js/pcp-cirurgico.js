@@ -1013,7 +1013,7 @@ window.PcpCirurgico=(()=>{
     if(table&&!mobile){
      const style=getComputedStyle(table),indicator=parseFloat(style.getPropertyValue('--cg-fixed-indicator'))||250,reference=parseFloat(style.getPropertyValue('--cg-fixed-reference'))||116;
      const columns=[...table.querySelectorAll('col')],count=selectedColumns().length,groups=(columns.length-2)/count;
-     const width=Math.max(96,(element.clientWidth-indicator-reference)/(Math.min(groups,4)*count));
+     const width=id==='cgDiario'?96:Math.max(96,(element.clientWidth-indicator-reference)/(Math.min(groups,4)*count));
      columns.forEach((col,i)=>col.style.width=(i===0?indicator:i===1?reference:width)+'px');
      table.style.width=(indicator+reference+(columns.length-2)*width)+'px';
     }

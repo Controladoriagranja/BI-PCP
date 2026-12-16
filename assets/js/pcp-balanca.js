@@ -73,3 +73,16 @@ window.PcpBalanca=(()=>{
  }
  return {create};
 })();
+
+window.PcpCarregamento=(()=>{
+ const esc=v=>ApiScreen.escape(String(v??'—'));
+ const hora=v=>{if(v==null)return '—';let n=Math.round(v);return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');};
+ function create(api){
+  const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-stops-dialog balanca-dialog';
+  dialog.innerHTML='<header class="cg-stops-header"><h2>Tempo de carregamento</h2><button class="button">Fechar</button></header><div class="cg-stops-body"></div>';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();let generation=0;
+  const table=(heads,rows)=>'<div class="pcp-table-scroll"><table class="cg-table"><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  async function open(filters){const id=++generation,body=dialog.querySelector('.cg-stops-body');body.textContent='Carregando tempos de carregamento…';if(!dialog.open)dialog.showModal();try{const data=await api('/api/pcp/comparativo/tempo-carregamento',filters,{silent:true});if(id!==generation)return;body.innerHTML=data.unidades.map(u=>{const periods=u.semanas,heads=['Modal',...periods.map(p=>p.periodo),'MÉDIA'];const row=m=>[m,...periods.map(p=>hora(p.modais[m])),hora(u.media_modais[m])];const group=g=>['Média '+g,...periods.map(p=>hora(p.grupos[g])),hora(u.media_grupos[g])];return '<h3>Tempo Carregamento Expedição · '+(u.unidade==='10'?'Ave Nova':'Real Alimentos')+'</h3>'+table(heads,[...['CAF','BTK','TRK'].map(row),group('Atacado')])+table(heads,[...['TOC','TRE','VUC','HR'].map(row),group('Varejo'),group('Geral')])+'<details><summary>Carregamentos utilizados · '+u.cargas.length+'</summary>'+table(['Data','Modal','Romaneio','Pesagem','Placa','Início','Fim','Tempo'],u.cargas.map(r=>[r.data,r.modal,r.romaneio,r.pesagem,r.placa,r.inicio,r.fim,hora(r.segundos)]))+'</details>';}).join('')+'<p>'+esc(data.regra)+'</p>';}catch(e){if(id===generation)body.textContent='Não foi possível consultar: '+e.message;}}
+  return {open};
+ }
+ return {create};
+})();

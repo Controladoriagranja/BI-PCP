@@ -1054,3 +1054,7 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .tempo-dialog .tempo-summary .cg-table tr>:first-child{width:15%;border-right:0}
 .tempo-dialog .tempo-summary .cg-table tr>:last-child{width:9%}
 .tempo-dialog .tempo-summary .pcp-table-scroll{min-width:0;max-width:100%}
+
+/* Tipografia uniforme para todos os tempos do resumo. */
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody td,
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody td *{font-weight:400;font-variant-numeric:tabular-nums}

@@ -1080,3 +1080,39 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr td:last-child {font-weight:700;}
 
 .tempo-view-switch{display:flex;gap:2px;padding:3px;background:#f0ece8;border:1px solid #e6ddd7;border-radius:10px;margin-left:auto;align-self:flex-end}.tempo-view-switch .button{background:transparent;border:0;box-shadow:none}.tempo-view-switch .button.active{background:white;color:#7a1726;box-shadow:0 1px 3px #0002}.tempo-dialog .tempo-clear{align-self:flex-end}.tempo-dialog .tempo-summary{overflow-x:auto}.tempo-dialog .tempo-summary table{min-width:100%}
+
+/* Tempo de carregamento: datas legíveis e média ponderada fixa à direita. */
+.pcp-report .cg-dialog.tempo-dialog{width:min(1750px,calc(100vw - 32px))}
+.tempo-dialog .tempo-result{min-width:0;max-width:100%}
+.pcp-report .tempo-dialog .tempo-summary{overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;scrollbar-width:auto;scrollbar-color:#918b86 #f0ece7;overscroll-behavior-x:contain}
+.pcp-report .tempo-dialog .tempo-summary .cg-table{min-width:100%;max-width:none;table-layout:fixed}
+.pcp-report .tempo-dialog .tempo-summary .cg-table th,
+.pcp-report .tempo-dialog .tempo-summary .cg-table td{position:static!important;left:auto!important;right:auto!important;top:auto!important;min-width:0!important;max-width:none;white-space:nowrap;overflow-wrap:normal;overflow:visible;text-overflow:clip;box-shadow:none;font-variant-numeric:tabular-nums}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr>:first-child{width:150px;min-width:150px!important;max-width:150px}
+.pcp-report .tempo-dialog .tempo-summary .cg-table .tempo-period-cell{width:104px;min-width:104px!important;max-width:104px}
+.pcp-report .tempo-dialog .tempo-summary .cg-table .tempo-weighted{position:sticky!important;right:0!important;left:auto!important;width:136px;min-width:136px!important;max-width:136px;z-index:3;background:var(--card,#fff);box-shadow:-1px 0 var(--border,#e6dfda);font-weight:650}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr:nth-child(even)>.tempo-weighted{background:var(--muted,#f1ede8)}
+.pcp-report .tempo-dialog .tempo-summary .cg-table .tempo-block-columns>.tempo-weighted{z-index:4;background:var(--card,#fff)}
+.pcp-report .tempo-dialog .tempo-summary .cg-table .tempo-block-title>th,
+.pcp-report .tempo-dialog .tempo-summary .cg-table .tempo-channel-gap>td{width:auto;min-width:0!important;max-width:none}
+.pcp-report .tempo-dialog .tempo-summary .tempo-unit-general td{background:#f3e8eb;border-top:1px solid #821b2b;border-bottom:1px solid #821b2b;padding-top:5px;padding-bottom:5px}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr.tempo-unit-general>.tempo-weighted{background:#f3e8eb}
+.tempo-dialog .tempo-summary::-webkit-scrollbar{height:10px}
+.tempo-dialog .tempo-summary::-webkit-scrollbar-thumb{background:#918b86;border-radius:8px}
+.tempo-dialog .tempo-summary::-webkit-scrollbar-track{background:#f0ece7}
+.pcp-report .tempo-dialog .tempo-used .pcp-table-scroll{max-width:100%;overflow:auto}
+.pcp-report .tempo-dialog .tempo-used .cg-table{table-layout:auto;min-width:100%;width:max-content}
+.pcp-report .tempo-dialog .tempo-used .cg-table th,
+.pcp-report .tempo-dialog .tempo-used .cg-table td{position:static;left:auto;right:auto;width:auto;min-width:90px;max-width:none;white-space:nowrap}
+:root[data-theme="dark"] .pcp-report .tempo-dialog .tempo-summary .cg-table tr.tempo-unit-general>td{background:var(--secondary)}
+
+/* Filtros locais do histórico: Ano, Mês, Semana, Dia, Unidade e Modal. */
+.tempo-dialog .tempo-filters{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr)) auto;align-items:end;gap:10px}
+.tempo-dialog .tempo-filters>label{min-width:0;width:100%;font-size:11px}
+.tempo-dialog .tempo-filters .checkbox-multiselect-trigger{width:100%;min-height:34px;font-size:11px}
+.tempo-dialog .tempo-filters .checkbox-multiselect-panel{z-index:110;box-sizing:border-box}
+.tempo-dialog .tempo-clear{font-size:11px;min-height:34px;white-space:nowrap}
+@media(max-width:1200px){.tempo-dialog .tempo-filters{grid-template-columns:repeat(3,minmax(120px,1fr))}.tempo-dialog .tempo-clear{justify-self:start}}
+@media(max-width:600px){.tempo-dialog .tempo-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.tempo-dialog .tempo-filters{grid-template-columns:repeat(4,minmax(130px,1fr))}.tempo-dialog .tempo-summary .tempo-row-label{width:120px}

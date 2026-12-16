@@ -1116,3 +1116,22 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 @media(max-width:600px){.tempo-dialog .tempo-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .tempo-dialog .tempo-filters{grid-template-columns:repeat(4,minmax(130px,1fr))}.tempo-dialog .tempo-summary .tempo-row-label{width:120px}
+
+/* Barra compacta e largura ampliada apenas no Tempo de carregamento. */
+.pcp-report .cg-dialog.tempo-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px)}
+.tempo-dialog .pcp-toolbar.tempo-filters{display:flex;flex-wrap:nowrap;align-items:end;gap:8px}
+.tempo-dialog .pcp-toolbar.tempo-filters>label{flex:1 1 0;min-width:0;width:auto;font-size:11px}
+.tempo-dialog .tempo-filters .pcp-select-multi{min-width:0}
+.tempo-dialog .tempo-filters .checkbox-multiselect-trigger{min-width:0}
+.tempo-dialog .tempo-filters .tempo-clear{flex:0 0 auto;width:auto;justify-self:auto}
+.tempo-dialog .tempo-filters .tempo-view-switch{flex:0 0 auto;margin-left:auto;order:2;white-space:nowrap}
+.tempo-dialog .tempo-filters .tempo-view-switch .button{padding:8px 10px}
+@media(max-width:900px){.tempo-dialog .pcp-toolbar.tempo-filters{flex-wrap:wrap}.tempo-dialog .pcp-toolbar.tempo-filters>label{flex:1 1 110px}}
+
+/* Barra horizontal persistente, fora da região de rolagem vertical. */
+.tempo-dialog .tempo-scroll-dock{flex:0 0 18px;min-height:18px;overflow-x:scroll;overflow-y:hidden;margin:0 16px;background:var(--card,#fff);border-top:1px solid var(--border,#ded8d0);scrollbar-color:#918b86 #f0ece7}
+.tempo-dialog .tempo-scroll-dock[hidden]{display:none}
+.tempo-dialog .tempo-scroll-dock>div{height:1px}
+.tempo-dialog .tempo-scroll-dock::-webkit-scrollbar{height:14px}
+.tempo-dialog .tempo-scroll-dock::-webkit-scrollbar-thumb{background:#918b86;border-radius:8px}
+.tempo-dialog .tempo-scroll-dock::-webkit-scrollbar-track{background:#f0ece7}

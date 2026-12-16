@@ -1058,3 +1058,10 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 /* Tipografia uniforme para todos os tempos do resumo. */
 .pcp-report .tempo-dialog .tempo-summary .cg-table tbody td,
 .pcp-report .tempo-dialog .tempo-summary .cg-table tbody td *{font-weight:400;font-variant-numeric:tabular-nums}
+
+/* Três blocos com faixas de separação no padrão do Diário. */
+.pcp-report .tempo-dialog .tempo-summary .tempo-block-title th{width:auto;border:0;border-top:1px solid #ccd9df;border-bottom:1px solid #ccd9df;background:#eaf0f2;color:#476374;text-align:left;padding:6px 10px;font-weight:600}
+.tempo-dialog .tempo-summary .tempo-block-columns th{background:var(--card,#fff);border-bottom:1px solid var(--primary,#7a1726);font-weight:600}
+.tempo-dialog .tempo-summary .tempo-channel-gap td{height:8px;padding:0;border:0;background:var(--card,#fff)}
+.tempo-dialog .tempo-summary .tempo-average td{border-top:1px solid var(--border,#ded8d0)}
+.tempo-dialog .tempo-summary .cg-table tr.tempo-block-title>:first-child,.tempo-dialog .tempo-summary .cg-table tr.tempo-channel-gap>:first-child{width:auto}

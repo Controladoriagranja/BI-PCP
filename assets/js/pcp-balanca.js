@@ -85,14 +85,21 @@ window.PcpCarregamento=(()=>{
   const table=(heads,rows)=>'<div class="pcp-table-scroll"><table class="cg-table"><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   async function load(){const id=++generation,body=dialog.querySelector('.tempo-result'),modal=dialog.querySelector('.tempo-modal').value;body.textContent='Carregando tempos de carregamento…';try{const data=await api('/api/pcp/comparativo/tempo-carregamento',{...current,dias:undefined,historico:true,unidade:dialog.querySelector('.tempo-unit').value||'10,111',modal:modal||undefined,versao:'ponderado-20261216-6'},{silent:true});if(id!==generation)return;const heads=['Modal',...(data.unidades[0]?.semanas||[]).map(p=>p.periodo),'Média ponderada'];
    const chosen=ms=>ms.filter(m=>!modal||modal.split(',').includes(m));
-   const summary=data.unidades.map(u=>{
-    const name=u.unidade==='10'?'Ave Nova':'Real Alimentos';
-    const row=m=>[m,...u.semanas.map(p=>hora(p.modais[m])),hora(u.media_modais[m])];
-    const group=g=>['Média '+g,...u.semanas.map(p=>hora(p.grupos[g])),hora(u.media_grupos[g])];
-    const section=(label,ms,g)=>'<section class="tempo-channel"><h3>'+esc(name+' · '+label)+'</h3>'+table(heads,[...chosen(ms).map(row),group(g),...(g==='Varejo'?[group('Geral')]:[])])+'</section>';
-    return section('Atacado',['CAF','BTK','TRK'],'Atacado')+section('Varejo',['TOC','TRE','VUC','HR'],'Varejo');
+   const weekKey=value=>{const d=new Date(String(value).slice(0,10)+'T00:00:00Z');if(Number.isNaN(d.getTime()))return '';d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const year=d.getUTCFullYear(),first=new Date(Date.UTC(year,0,1));return 'SEM'+String(Math.ceil((((d-first)/86400000)+1)/7)).padStart(2,'0')+'/'+String(year).slice(-2);};
+   const allLoads=data.unidades.flatMap(u=>u.cargas);
+   const weighted=(loads,ms)=>{const valid=loads.filter(r=>Number(r.kg)>0&&Number.isFinite(Number(r.segundos))&&ms.includes(r.modal));const kg=valid.reduce((n,r)=>n+Number(r.kg),0);return kg?valid.reduce((n,r)=>n+Number(r.kg)*Number(r.segundos),0)/kg:null;};
+   const groups={Atacado:['CAF','BTK','TRK'],Varejo:['TOC','TRE','VUC','HR'],Geral:['CAF','BTK','TRK','TOC','TRE','VUC','HR']};
+   const periods=data.unidades[0]?.semanas||[];
+   const total={nome:'Total Geral',semanas:periods.map(p=>{const loads=allLoads.filter(r=>weekKey(r.data)===p.periodo);return {periodo:p.periodo,modais:Object.fromEntries(groups.Geral.map(m=>[m,weighted(loads,[m])])),grupos:Object.fromEntries(Object.entries(groups).map(([g,ms])=>[g,weighted(loads,ms)]))};}),media_modais:Object.fromEntries(groups.Geral.map(m=>[m,weighted(allLoads,[m])])),media_grupos:Object.fromEntries(Object.entries(groups).map(([g,ms])=>[g,weighted(allLoads,ms)]))};
+   const summary=[...data.unidades,total].map(u=>{
+    const name=u.nome||(u.unidade==='10'?'Ave Nova':'Real Alimentos');
+    const row=(label,values,average,cls='')=>'<tr class="'+cls+'"><td>'+esc(label)+'</td>'+values.map(v=>'<td>'+hora(v)+'</td>').join('')+'<td>'+hora(average)+'</td></tr>';
+    const modalRow=m=>row(m,u.semanas.map(p=>p.modais[m]),u.media_modais[m]);
+    const group=g=>row('Média '+g,u.semanas.map(p=>p.grupos[g]),u.media_grupos[g],'tempo-average');
+    const header='<tr class="tempo-block-columns">'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr>';
+    return '<tr class="tempo-block-title"><th colspan="'+heads.length+'">'+esc(name)+'</th></tr>'+header+chosen(groups.Atacado).map(modalRow).join('')+group('Atacado')+'<tr class="tempo-channel-gap"><td colspan="'+heads.length+'"></td></tr>'+header+chosen(groups.Varejo).map(modalRow).join('')+group('Varejo')+group('Geral');
    }).join('');
-   body.innerHTML='<p class="tempo-reference">Últimas 10 semanas · até '+data.fim.split('-').reverse().join('/')+' (D−1) · Horas e minutos · Médias ponderadas pelo peso líquido</p><div class="tempo-summary">'+summary+'</div><div class="tempo-used">'+data.unidades.map(u=>{
+   body.innerHTML='<p class="tempo-reference">Últimas 10 semanas · até '+data.fim.split('-').reverse().join('/')+' (D−1) · Horas e minutos · Médias ponderadas pelo peso líquido</p><div class="tempo-summary"><table class="cg-table"><colgroup><col style="width:15%">'+heads.slice(1,-1).map(()=>'<col>').join('')+'<col style="width:9%"></colgroup><tbody>'+summary+'</tbody></table></div><div class="tempo-used">'+data.unidades.map(u=>{
     const name=u.unidade==='10'?'Ave Nova':'Real Alimentos';
     return '<details><summary>Carregamentos utilizados · '+name+' · '+u.cargas.length+'</summary><p>Total: '+num(u.totais.kg)+' kg · Tempo total: '+hora(u.totais.tempo_total)+' · Média ponderada: '+hora(u.totais.media)+'</p>'+table(['Data','Modal','Romaneio','Pesagem','Placa','Peso líquido (kg)','Início','Fim','Tempo'],u.cargas.map(r=>[r.data,r.modal,r.romaneio,r.pesagem,r.placa,num(r.kg),r.inicio.replace(/(\d{2}:\d{2}):\d{2}/g,'$1'),r.fim.replace(/(\d{2}:\d{2}):\d{2}/g,'$1'),hora(r.segundos)]))+'</details>';
    }).join('')+'</div>' ;}catch(e){if(id===generation)body.textContent='Não foi possível consultar: '+e.message;}}

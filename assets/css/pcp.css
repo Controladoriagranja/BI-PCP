@@ -1009,3 +1009,25 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .tempo-dialog .pcp-select-multi{display:block;width:100%;margin-top:6px}
 .tempo-dialog .checkbox-multiselect-button{width:100%;min-height:40px}
 .tempo-dialog .checkbox-multiselect-panel{width:100%;min-width:240px;box-sizing:border-box;text-align:left;z-index:100}
+
+/* Resumo compacto no padrão do Diário; detalhes expandidos permitem rolagem. */
+.pcp-report .cg-dialog.tempo-dialog{width:98vw;max-width:1900px;height:96dvh;max-height:96dvh}
+.tempo-dialog>.cg-stops-header{padding:10px 16px}
+.tempo-dialog>.cg-stops-header h2{font-size:18px;margin:0}
+.tempo-dialog>.cg-stops-body{padding:8px 12px;display:block}
+.tempo-dialog .pcp-toolbar{margin-bottom:6px;gap:12px}
+.tempo-dialog .pcp-toolbar>label{flex-basis:260px;min-width:200px;font-size:11px}
+.tempo-dialog .checkbox-multiselect-button{min-height:34px}
+.tempo-dialog .pcp-select-multi{margin-top:3px}
+.tempo-dialog .tempo-reference{font-size:11px;margin:6px 0}
+.tempo-dialog .tempo-summary{overflow-x:auto}
+.tempo-dialog .tempo-summary .cg-table{width:100%;min-width:100%;table-layout:fixed;font-size:11px}
+.tempo-dialog .tempo-summary th,.tempo-dialog .tempo-summary td{padding:3px 5px;height:22px;box-sizing:border-box;line-height:16px;text-align:center}
+.tempo-dialog .tempo-summary thead th{position:static;background:var(--muted,#f2eee9)}
+.tempo-dialog .tempo-summary tbody th{position:static;min-width:0;font-weight:400}
+.tempo-dialog .tempo-summary tr.tempo-section>th{background:#eaf0f2;color:#476374;text-align:left;font-weight:700;padding-left:12px;border-top:1px solid var(--border,#ded8d0)}
+.tempo-dialog .tempo-summary .tempo-total>*{font-weight:700;border-top:1px solid #821b2b}
+.tempo-dialog .tempo-used{font-size:11px;margin-top:8px;display:grid;gap:6px}
+.tempo-dialog .tempo-used summary{cursor:pointer;color:var(--primary,#821b2b);font-weight:600}
+.tempo-dialog .tempo-used p{margin:6px 0}
+@media(max-height:800px){.tempo-dialog .tempo-summary th,.tempo-dialog .tempo-summary td{height:20px;padding:2px 4px;line-height:15px}.tempo-dialog>.cg-stops-header{padding:6px 12px}}

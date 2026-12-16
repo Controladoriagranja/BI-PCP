@@ -1046,3 +1046,11 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .tempo-dialog .tempo-general thead{display:none}
 .tempo-dialog .tempo-summary tbody tr:last-child{font-weight:700}
 .tempo-dialog .tempo-summary tbody tr:last-child td{border-top:1px solid var(--primary,#7a1726)}
+
+/* Resumo sem transbordamento e divisor após o modal. */
+.tempo-dialog .tempo-summary{overflow:visible;min-width:0}
+.tempo-dialog .tempo-summary .cg-table{width:100%;min-width:0;max-width:100%;table-layout:fixed}
+.tempo-dialog .tempo-summary .cg-table th,.tempo-dialog .tempo-summary .cg-table td{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.tempo-dialog .tempo-summary .cg-table tr>:first-child{width:15%;border-right:1px solid var(--primary,#7a1726)}
+.tempo-dialog .tempo-summary .cg-table tr>:last-child{width:9%}
+.tempo-dialog .tempo-summary .pcp-table-scroll{min-width:0;max-width:100%}

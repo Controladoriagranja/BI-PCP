@@ -1061,7 +1061,7 @@ window.PcpCirurgico=(()=>{
    refreshHeads(true);
    refreshMonthly();
    productivity.render();
-   try{const result=await apiGet('/api/pcp/comparativo/cirurgico-geral',{ano:fields.Ano.value||[...fields.Ano.options].map(o=>o.value).join(','),mes:fields.Mes.value||Array.from({length:12},(_,i)=>i+1).join(',')},{silent:true,signal:controller.signal});if(id!==generation||window.PortalFilterUI?.isEditing)return;if(!result.ok)throw new Error('Consulta não concluída');data=result;
+   try{const result=await apiGet('/api/pcp/comparativo/cirurgico-geral',{versao:'tempo-carregamento-20261216',ano:fields.Ano.value||[...fields.Ano.options].map(o=>o.value).join(','),mes:fields.Mes.value||Array.from({length:12},(_,i)=>i+1).join(',')},{silent:true,signal:controller.signal});if(id!==generation||window.PortalFilterUI?.isEditing)return;if(!result.ok)throw new Error('Consulta não concluída');data=result;
     fields.Ano.innerHTML=result.anos.map(y=>'<option value="'+y+'">'+y+'</option>').join('');fields.Ano.value=result.ano;fields.Mes.value=result.mes;const day=fields.Dia.value;fields.Dia.innerHTML='<option value="">Todos</option>'+result.dias.map(d=>'<option value="'+d.data+'">'+d.data.split('-').reverse().join('/')+'</option>').join('');
     const keepDay=requestedDay&&PcpMulti.values(day).includes(requestedDay)&&requestedDay<=result.data_limite?requestedDay:null;
     if(keepDay&&!result.dias.some(d=>d.data===keepDay))fields.Dia.innerHTML+='<option value="'+keepDay+'">'+keepDay.split('-').reverse().join('/')+'</option>';
@@ -1077,4 +1077,5 @@ window.PcpCirurgico=(()=>{
  }
  return {mount};
 })();
+
 

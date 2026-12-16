@@ -998,3 +998,7 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .cg-table thead tr:first-child>th:nth-child(n+3),
 .pcp-report .cg-table thead tr:nth-child(2)>th{left:auto;right:auto;box-sizing:border-box}
 .pcp-report .cg-table .cg-reference-col{width:var(--cg-fixed-reference)}
+
+/* Mantém todos os indicadores visíveis, incluindo tempo de carregamento. */
+.pcp-report #cgDiario,.pcp-report #cgMensal{max-height:none}
+

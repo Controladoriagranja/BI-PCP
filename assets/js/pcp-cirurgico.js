@@ -957,7 +957,7 @@ window.PcpCirurgico=(()=>{
    const dates=tempo&&!monthly&&period?[period]:detailDates(period,monthly);
    if(!dates.length)return;dates.sort();
    const inicio=dates[0],fim=dates.at(-1);
-   const selected=unit?[unit]:selectedColumns().filter(k=>['10','111'].includes(k));(tempo?carregamentoDetails:balancaDetails).open({inicio,fim,dias:dates.join(','),unidade:selected.join(',')||'10,111'});
+   const selected=unit?[unit]:selectedColumns().filter(k=>['10','111'].includes(k));(tempo?carregamentoDetails:balancaDetails).open({inicio,fim,dias:dates.join(','),unidade:selected.join(',')||'10,111',...(tempo?{visao:monthly?'mes':'dia'}:{})});
   }
   const stopDetails=PcpParadas.create(apiGet);
   const annualHistory=PcpAnnualHistory.create(apiGet);

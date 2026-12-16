@@ -1078,3 +1078,5 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr.tempo-average td,
 .pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr.tempo-unit-general td,
 .pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr td:last-child {font-weight:700;}
+
+.tempo-view-switch{display:flex;gap:2px;padding:3px;background:#f0ece8;border:1px solid #e6ddd7;border-radius:10px;margin-left:auto;align-self:flex-end}.tempo-view-switch .button{background:transparent;border:0;box-shadow:none}.tempo-view-switch .button.active{background:white;color:#7a1726;box-shadow:0 1px 3px #0002}.tempo-dialog .tempo-clear{align-self:flex-end}.tempo-dialog .tempo-summary{overflow-x:auto}.tempo-dialog .tempo-summary table{min-width:100%}

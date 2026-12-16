@@ -1073,3 +1073,8 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .pcp-report .tempo-dialog .tempo-summary .cg-table tr>:first-child{width:auto}
 .pcp-report .tempo-dialog .tempo-summary .cg-table tr>:last-child{width:auto}
 .pcp-report .tempo-dialog .tempo-summary .tempo-unit-general td{background:#f3e8eb;border-top:1px solid #821b2b;border-bottom:1px solid #821b2b;padding-top:5px;padding-bottom:5px}
+
+/* Destaque uniforme das médias de carregamento. */
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr.tempo-average td,
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr.tempo-unit-general td,
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr td:last-child {font-weight:700;}

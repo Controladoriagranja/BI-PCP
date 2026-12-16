@@ -9,7 +9,7 @@ window.PcpAnnualHistory=(()=>{
   return '<button type="button" class="cg-annual-button" data-cg-'+(mode==='diario'?'daily':'annual')+'="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
  const referenceLabel=indicator=>Number(indicator.ordem)<=10?'Cirúrgico':'Meta';
- const value=(v,indicator)=>v==null?'—':indicator.unidade==='duracao'?[Math.floor(Math.round(v)/3600),Math.floor(Math.round(v)%3600/60),Math.round(v)%60].map(n=>String(n).padStart(2,'0')).join(':'):(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
+ const value=(v,indicator)=>v==null?'—':indicator.unidade==='duracao'?[Math.floor(Math.round(v/60)/60),Math.round(v/60)%60].map(n=>String(n).padStart(2,'0')).join(':'):(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
  function seriesFor(payload,indicator,keys,years,mode='mensal',visibleKeys=keys){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
   const daily=mode==='diario';

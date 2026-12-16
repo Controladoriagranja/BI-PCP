@@ -1002,3 +1002,10 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 /* Mantém todos os indicadores visíveis, incluindo tempo de carregamento. */
 .pcp-report #cgDiario,.pcp-report #cgMensal{max-height:none}
 
+
+/* Filtros do tempo de carregamento: largura estável e painel exclusivo. */
+.tempo-dialog .pcp-toolbar{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.tempo-dialog .pcp-toolbar>label{display:block;flex:0 1 260px;min-width:220px;font-size:12px;color:var(--muted-foreground)}
+.tempo-dialog .pcp-select-multi{display:block;width:100%;margin-top:6px}
+.tempo-dialog .checkbox-multiselect-button{width:100%;min-height:40px}
+.tempo-dialog .checkbox-multiselect-panel{width:100%;min-width:240px;box-sizing:border-box;text-align:left;z-index:100}

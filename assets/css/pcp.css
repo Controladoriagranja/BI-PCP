@@ -1065,3 +1065,11 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .tempo-dialog .tempo-summary .tempo-channel-gap td{height:8px;padding:0;border:0;background:var(--card,#fff)}
 .tempo-dialog .tempo-summary .tempo-average td{border-top:1px solid var(--border,#ded8d0)}
 .tempo-dialog .tempo-summary .cg-table tr.tempo-block-title>:first-child,.tempo-dialog .tempo-summary .cg-table tr.tempo-channel-gap>:first-child{width:auto}
+
+/* Todas as colunas fluem juntas, sem células fixas sobre os horários. */
+.pcp-report .cg-dialog.tempo-dialog{width:min(1750px,calc(100vw - 32px))}
+.pcp-report .tempo-dialog .tempo-summary .cg-table th,
+.pcp-report .tempo-dialog .tempo-summary .cg-table td{position:static!important;left:auto!important;right:auto!important;top:auto!important;min-width:0!important;max-width:none;white-space:nowrap;overflow:visible;text-overflow:clip;box-shadow:none;font-variant-numeric:tabular-nums}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr>:first-child{width:auto}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr>:last-child{width:auto}
+.pcp-report .tempo-dialog .tempo-summary .tempo-unit-general td{background:#f3e8eb;border-top:1px solid #821b2b;border-bottom:1px solid #821b2b;padding-top:5px;padding-bottom:5px}

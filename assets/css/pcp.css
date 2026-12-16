@@ -1135,3 +1135,16 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .tempo-dialog .tempo-scroll-dock::-webkit-scrollbar{height:14px}
 .tempo-dialog .tempo-scroll-dock::-webkit-scrollbar-thumb{background:#918b86;border-radius:8px}
 .tempo-dialog .tempo-scroll-dock::-webkit-scrollbar-track{background:#f0ece7}
+
+/* Modal e Categoria permanecem visíveis ao consultar os períodos. */
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr:not(.tempo-block-title):not(.tempo-channel-gap)>:nth-child(-n+2){position:sticky!important;right:auto!important;z-index:4;background:var(--card,#fff)}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr:not(.tempo-block-title):not(.tempo-channel-gap)>:first-child{left:0!important;width:150px;min-width:150px!important;max-width:150px}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr:not(.tempo-block-title):not(.tempo-channel-gap)>:nth-child(2){left:150px!important;width:120px;min-width:120px!important;max-width:120px;box-shadow:1px 0 var(--border,#ded8d0)}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tbody tr:nth-child(even):not(.tempo-block-title):not(.tempo-channel-gap)>:nth-child(-n+2){background:var(--muted,#f1ede8)}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr.tempo-unit-general>:nth-child(-n+2){background:#f3e8eb!important}
+.pcp-report .tempo-dialog .tempo-summary .cg-table tr.tempo-block-columns>:nth-child(-n+2){background:var(--card,#fff)!important;z-index:5}
+.tempo-dialog .tempo-filters .tempo-view-switch{order:1;height:34px;min-height:34px;box-sizing:border-box;align-items:center;padding:2px;margin-bottom:0}
+.tempo-dialog .tempo-filters .tempo-view-switch .button{height:28px;min-height:28px;padding:0 10px}
+.tempo-dialog .tempo-filters .tempo-clear{order:2;height:34px;min-height:34px;box-sizing:border-box;margin-bottom:0}
+.tempo-dialog .tempo-filters .checkbox-multiselect-trigger{height:34px;min-height:34px;box-sizing:border-box}
+:root[data-theme="dark"] .pcp-report .tempo-dialog .tempo-summary .cg-table tr.tempo-unit-general>:nth-child(-n+2){background:var(--secondary)!important}

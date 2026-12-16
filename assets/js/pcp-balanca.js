@@ -87,12 +87,12 @@ window.PcpCarregamento=(()=>{
    const chosen=ms=>ms.filter(m=>!modal||modal.split(',').includes(m));
    const summary=data.unidades.map(u=>{
     const name=u.unidade==='10'?'Ave Nova':'Real Alimentos';
-    const row=(label,values,total,kind='')=>'<tr class="'+kind+'"><th scope="row">'+esc(label)+'</th>'+values.map(h=>'<td>'+hora(h)+'</td>').join('')+'<td>'+hora(total)+'</td></tr>';
-    const modalRow=m=>row(m,u.semanas.map(p=>p.modais[m]),u.media_modais[m]);
-    const group=g=>row('Média '+g,u.semanas.map(p=>p.grupos[g]),u.media_grupos[g],'tempo-total');
-    return '<tr class="tempo-section"><th colspan="'+heads.length+'">'+name+'</th></tr>'+chosen(['CAF','BTK','TRK']).map(modalRow).join('')+group('Atacado')+chosen(['TOC','TRE','VUC','HR']).map(modalRow).join('')+group('Varejo')+group('Geral');
+    const row=m=>[m,...u.semanas.map(p=>hora(p.modais[m])),hora(u.media_modais[m])];
+    const group=g=>['Média '+g,...u.semanas.map(p=>hora(p.grupos[g])),hora(u.media_grupos[g])];
+    const section=(label,ms,g)=>'<section class="tempo-channel"><h3>'+esc(name+' · '+label)+'</h3>'+table(heads,[...chosen(ms).map(row),group(g)])+'</section>';
+    return section('Atacado',['CAF','BTK','TRK'],'Atacado')+section('Varejo',['TOC','TRE','VUC','HR'],'Varejo')+'<div class="tempo-general">'+table(heads,[group('Geral')])+'</div>';
    }).join('');
-   body.innerHTML='<p class="tempo-reference">Últimas 10 semanas · até '+data.fim.split('-').reverse().join('/')+' (D−1) · Horas e minutos · Médias ponderadas pelo peso líquido</p><div class="tempo-summary"><table class="cg-table"><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+summary+'</tbody></table></div><div class="tempo-used">'+data.unidades.map(u=>{
+   body.innerHTML='<p class="tempo-reference">Últimas 10 semanas · até '+data.fim.split('-').reverse().join('/')+' (D−1) · Horas e minutos · Médias ponderadas pelo peso líquido</p><div class="tempo-summary">'+summary+'</div><div class="tempo-used">'+data.unidades.map(u=>{
     const name=u.unidade==='10'?'Ave Nova':'Real Alimentos';
     return '<details><summary>Carregamentos utilizados · '+name+' · '+u.cargas.length+'</summary><p>Total: '+num(u.totais.kg)+' kg · Tempo total: '+hora(u.totais.tempo_total)+' · Média ponderada: '+hora(u.totais.media)+'</p>'+table(['Data','Modal','Romaneio','Pesagem','Placa','Peso líquido (kg)','Início','Fim','Tempo'],u.cargas.map(r=>[r.data,r.modal,r.romaneio,r.pesagem,r.placa,num(r.kg),r.inicio.replace(/(\d{2}:\d{2}):\d{2}/g,'$1'),r.fim.replace(/(\d{2}:\d{2}):\d{2}/g,'$1'),hora(r.segundos)]))+'</details>';
    }).join('')+'</div>' ;}catch(e){if(id===generation)body.textContent='Não foi possível consultar: '+e.message;}}

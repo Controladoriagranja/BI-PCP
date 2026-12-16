@@ -9,7 +9,7 @@ window.PcpCirurgico=(()=>{
  }
 
  const esc=ApiScreen.escape,pct=v=>v==null?'—':(v*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
- const indicatorValue=(v,r)=>r?.unidade==='duracao'?(v==null?'—':[Math.floor(Math.round(v)/3600),Math.floor(Math.round(v)%3600/60),Math.round(v)%60].map(n=>String(n).padStart(2,'0')).join(':')):r?.unidade==='min'?(v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+' min'):pct(v);
+ const indicatorValue=(v,r)=>r?.unidade==='duracao'?(v==null?'—':[Math.floor(Math.round(v/60)/60),Math.round(v/60)%60].map(n=>String(n).padStart(2,'0')).join(':')):r?.unidade==='min'?(v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+' min'):pct(v);
  const stopReference=(r,blocks,keys)=>{if(r.unidade!=='min')return r.meta==null?'A definir':esc(indicatorValue(r.meta,r));const metas=blocks.map(b=>b.metas_paradas||r.metas_por_coluna||{}),values=[...new Set(metas.map(m=>m['1']??m['111']??30))];return values.length>1?'Conforme mês':esc(Number(values[0]).toLocaleString('pt-BR')+' min');};
  const indicatorBand=(value,target,indicator)=>{
   if(value==null||target==null||!Number.isFinite(Number(value))||!Number.isFinite(Number(target))||Number(target)<=0)return '';
@@ -1061,7 +1061,7 @@ window.PcpCirurgico=(()=>{
    refreshHeads(true);
    refreshMonthly();
    productivity.render();
-   try{const result=await apiGet('/api/pcp/comparativo/cirurgico-geral',{versao:'tempo-carregamento-20261216-3',ano:fields.Ano.value||[...fields.Ano.options].map(o=>o.value).join(','),mes:fields.Mes.value||Array.from({length:12},(_,i)=>i+1).join(',')},{silent:true,signal:controller.signal});if(id!==generation||window.PortalFilterUI?.isEditing)return;if(!result.ok)throw new Error('Consulta não concluída');data=result;
+   try{const result=await apiGet('/api/pcp/comparativo/cirurgico-geral',{versao:'ponderado-20261216-4',ano:fields.Ano.value||[...fields.Ano.options].map(o=>o.value).join(','),mes:fields.Mes.value||Array.from({length:12},(_,i)=>i+1).join(',')},{silent:true,signal:controller.signal});if(id!==generation||window.PortalFilterUI?.isEditing)return;if(!result.ok)throw new Error('Consulta não concluída');data=result;
     fields.Ano.innerHTML=result.anos.map(y=>'<option value="'+y+'">'+y+'</option>').join('');fields.Ano.value=result.ano;fields.Mes.value=result.mes;const day=fields.Dia.value;fields.Dia.innerHTML='<option value="">Todos</option>'+result.dias.map(d=>'<option value="'+d.data+'">'+d.data.split('-').reverse().join('/')+'</option>').join('');
     const keepDay=requestedDay&&PcpMulti.values(day).includes(requestedDay)&&requestedDay<=result.data_limite?requestedDay:null;
     if(keepDay&&!result.dias.some(d=>d.data===keepDay))fields.Dia.innerHTML+='<option value="'+keepDay+'">'+keepDay.split('-').reverse().join('/')+'</option>';

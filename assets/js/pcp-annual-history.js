@@ -56,7 +56,7 @@ window.PcpAnnualHistory=(()=>{
      for(let attempt=0;attempt<2;attempt++){
       try{
        const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
-       payload=await get('/api/pcp/comparativo/cirurgico-geral',{ano:yearParam,mes:months,versao:'tempo-carregamento-20261216-3'},{silent:true,signal});break;
+       payload=await get('/api/pcp/comparativo/cirurgico-geral',{ano:yearParam,mes:months,versao:'ponderado-20261216-4'},{silent:true,signal});break;
       }catch(error){
        if(id!==generation||controller?.signal.aborted)throw error;
        if(attempt||error.status===401||error.status===403||error.status===422)throw error;

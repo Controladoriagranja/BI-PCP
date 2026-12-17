@@ -53,16 +53,27 @@ window.PcpAnnualHistory=(()=>{
     const yearParam=years.join(','),cacheKey=yearParam+'|'+String(sourceVersion||''),cached=cache.get(cacheKey);
     let payload=cached&&Date.now()-cached.at<300000?cached.data:null;
     if(!payload){
-     for(let attempt=0;attempt<2;attempt++){
-      try{
-       const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
-       payload=await get('/api/pcp/comparativo/cirurgico-geral',{ano:yearParam,mes:months,versao:'ponderado-20261216-4'},{silent:true,signal});break;
-      }catch(error){
-       if(id!==generation||controller?.signal.aborted)throw error;
-       if(attempt||error.status===401||error.status===403||error.status===422)throw error;
-       find('.cg-annual-status').textContent='Reconectando ao serviço de dados…';
+     // Consultas menores evitam cancelar o ano inteiro em serviços mais lentos.
+     const tasks=years.flatMap(year=>Array.from({length:12},(_,i)=>({year,month:i+1}))),results=new Array(tasks.length);let next=0,done=0;
+     async function worker(){
+      while(next<tasks.length){
+       const index=next++,task=tasks[index];
+       for(let attempt=0;attempt<2;attempt++){
+        try{
+         const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(60000)]);
+         const result=await get('/api/pcp/comparativo/cirurgico-geral',{ano:task.year,mes:task.month,versao:'ponderado-20261216-4'},{silent:true,signal});
+         if(!result?.ok||!Array.isArray(daily?result.dias:result.mensal))throw Error('Resposta do histórico incompleta.');
+         results[index]=result;break;
+        }catch(error){if(id!==generation||controller?.signal.aborted||attempt||[401,403,422].includes(error.status))throw error;}
+       }
+       if(id!==generation)return;
+       done++;find('.cg-annual-status').textContent='Carregando histórico… '+done+'/'+tasks.length+' meses';
       }
      }
+     await Promise.all(Array.from({length:Math.min(3,tasks.length)},worker));
+     const merge=(field,key)=>[...new Map(results.flatMap(r=>r[field]||[]).map(row=>[row[key],row])).values()].sort((a,b)=>String(a[key]).localeCompare(String(b[key])));
+     payload={...results[0],ok:true,dias:merge('dias','data'),mensal:merge('mensal','mes'),data_limite:results.map(r=>r.data_limite).filter(Boolean).sort().at(-1)};
+
     }
     if(id!==generation||!dialog.open)return;
     if(!payload?.ok||!Array.isArray(daily?payload.dias:payload.mensal))throw Error('Histórico indisponível.');
@@ -128,7 +139,7 @@ window.PcpAnnualHistory=(()=>{
     });
     };
     renderCurrent();
-   }catch(error){if(id!==generation||error.name==='AbortError')return;find('.cg-annual-status').textContent='Não foi possível consultar o histórico. Tente novamente.';}
+   }catch(error){if(id!==generation||error.name==='AbortError')return;controller?.abort();console.error('Falha no histórico do Comparativo x Cirúrgico',error);find('.cg-annual-status').textContent='Não foi possível consultar o histórico. '+(error.name==='TimeoutError'?'O serviço demorou a responder. ': '')+'Feche e tente novamente.';}
   }
   return {open,clearCache:()=>cache.clear()};
  }

@@ -1162,3 +1162,6 @@ body.pcp-report[data-page="report-g7"] .checkbox-multiselect-trigger{min-height:
 .tempo-dialog .tempo-filters>.tempo-period-flags{order:1;margin:0 0 0 auto;align-self:end;flex:0 0 auto;height:36px;box-sizing:border-box}
 .tempo-dialog .tempo-filters>.tempo-period-flags label{font-size:11px;line-height:1.3;font-family:inherit}
 .tempo-dialog .tempo-filters>.tempo-clear.button{height:36px;min-height:36px;padding:8px 12px;font-size:11px;font-weight:500;color:var(--foreground,#342725);background:var(--card,#fff);border-color:var(--border,#ded8d0)}
+
+/* Nota compartilhada PCP/Zootécnico, sem fundo ou altura reservada. */
+#cgProdutividade .cg-productivity-birds-note{margin:2px 0 4px;font-size:11px;line-height:1.3;color:var(--muted-foreground);font-weight:400;white-space:normal}

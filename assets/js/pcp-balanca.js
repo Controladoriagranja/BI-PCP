@@ -83,7 +83,7 @@ window.PcpCarregamento=(()=>{
  const num=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2}),iso=d=>d.toISOString().slice(0,10),asDate=s=>new Date(s+'T00:00:00Z');
  const monday=s=>{const d=asDate(s);d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return iso(d);};
  function weekKey(value){const d=asDate(civil(value));if(Number.isNaN(d.getTime()))return '';d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=d.getUTCFullYear();return 'SEM'+String(Math.ceil((((d-new Date(Date.UTC(y,0,1)))/86400000)+1)/7)).padStart(2,'0')+'/'+String(y).slice(-2);}
- function weekLabel(start){const last=asDate(start);last.setUTCDate(last.getUTCDate()+6);return 'Semana '+weekKey(start).slice(3,5)+' · '+br(start)+' a '+br(iso(last));}
+ function weekLabel(start){return weekKey(start).split('/')[0];}
  const groups={Atacado:['CAF','BTK','TRK'],Varejo:['TOC','TRE','VUC','HR'],Geral:['CAF','BTK','TRK','TOC','TRE','VUC','HR']};
  const weighted=(loads,ms)=>{const rows=loads.filter(r=>Number(r.kg)>0&&Number.isFinite(Number(r.segundos))&&ms.includes(r.modal)),kg=rows.reduce((n,r)=>n+Number(r.kg),0);return kg?rows.reduce((n,r)=>n+Number(r.kg)*Number(r.segundos),0)/kg:null;};
  function create(api){
@@ -94,7 +94,7 @@ window.PcpCarregamento=(()=>{
   dock.addEventListener('scroll',()=>{const table=dialog.querySelector('.tempo-summary');if(table&&Math.abs(table.scrollLeft-dock.scrollLeft)>1)table.scrollLeft=dock.scrollLeft;});
   dialog.addEventListener('scroll',e=>{if(e.target.matches?.('.tempo-summary'))syncDock();},true);window.addEventListener('resize',syncDock);
   document.body.append(dialog);const body=dialog.querySelector('.tempo-result'),fields=Object.fromEntries(['Year','Month','Week','Day','Unit','Modal','Category'].map(k=>[k,dialog.querySelector('#tempo'+k)]));
-  let viewMode='semana';const categoryOf=m=>groups.Atacado.includes(m)?'Atacado':'Varejo';let source=null,current={},available=[],generation=0,controller;
+  let viewMode='semana';const categoryOf=m=>groups.Atacado.includes(m)?'Atacado':'Varejo';let source=null,current={},available=[],generation=0,controller,modalSelection=null;
   PcpMulti.enhance(dialog.querySelector('.tempo-filters'));
   const values=s=>PcpMulti.values(s.value),all=s=>[...s.options].map(o=>o.value).filter(Boolean);
   // Nesta subtela, desmarcar tudo é realmente uma seleção vazia, não "todas".
@@ -110,8 +110,8 @@ window.PcpCarregamento=(()=>{
   function baseDays(){const years=new Set(values(fields.Year)),months=new Set(values(fields.Month));return available.filter(d=>years.has(d.slice(0,4))&&months.has(d.slice(0,7)));}
   function refresh(origin,reset=false){
    if(origin==='Year'){
-    const years=new Set(values(fields.Year)),months=[...new Set(available.filter(d=>years.has(d.slice(0,4))).map(d=>d.slice(0,7)))];
-    options(fields.Month,months.map(m=>[m,new Date(m+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})]),reset);
+    const years=new Set(values(fields.Year)),months=[...years].sort().flatMap(y=>Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0')));
+    options(fields.Month,months.map(m=>[m,new Date(m+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'long',...(years.size>1?{year:'numeric'}:{}),timeZone:'UTC'}).replace(/^./,c=>c.toUpperCase())]),reset);
    }
    if(origin==='Year'||origin==='Month')options(fields.Week,[...new Set(baseDays().map(monday))].map(w=>[w,weekLabel(w)]),reset);
    if(['Year','Month','Week'].includes(origin)){
@@ -142,15 +142,15 @@ window.PcpCarregamento=(()=>{
    const header='<tr class="tempo-block-columns">'+headers.map((h,i)=>'<th class="'+(i===headers.length-1?'tempo-weighted':i>1?'tempo-period-cell':'tempo-row-label')+'">'+esc(h)+'</th>').join('')+'</tr>';
    const summary=summaryUnits.map(u=>{
     const name=u.nome||(u.unidade==='10'?'Ave Nova':'Real Alimentos');
-    const row=(label,ms,cls='')=>'<tr class="'+cls+'"><td>'+esc(label)+'</td><td>'+esc(ms.length===1?categoryOf(ms[0]):'—')+'</td>'+periods.map(p=>'<td class="tempo-period-cell">'+hora(weighted(u.cargas.filter(r=>matches(civil(r.data),p)),ms))+'</td>').join('')+'<td class="tempo-weighted">'+hora(weighted(u.cargas,ms))+'</td></tr>';
+    const row=(label,ms,cls='')=>'<tr class="'+cls+'"><td>'+(ms.length===1&&groups.Geral.includes(label)?'<button type="button" class="tempo-modal-link" data-tempo-modal="'+esc(label)+'" title="Filtrar carregamentos de '+esc(label)+'">'+esc(label)+'</button>':esc(label))+'</td><td>'+esc(ms.length===1?categoryOf(ms[0]):'—')+'</td>'+periods.map(p=>'<td class="tempo-period-cell">'+hora(weighted(u.cargas.filter(r=>matches(civil(r.data),p)),ms))+'</td>').join('')+'<td class="tempo-weighted">'+hora(weighted(u.cargas,ms))+'</td></tr>';
     const modalRows=g=>groups[g].filter(m=>modals.includes(m)).map(m=>row(m,[m])).join(''),average=g=>row('Média '+g,groups[g].filter(m=>modals.includes(m)),g==='Geral'?'tempo-unit-general':'tempo-average');
-    return '<tr class="tempo-block-title"><th colspan="'+headers.length+'">'+esc(name)+'</th></tr>'+header+modalRows('Atacado')+average('Atacado')+'<tr class="tempo-channel-gap"><td colspan="'+headers.length+'"></td></tr>'+header+modalRows('Varejo')+average('Varejo')+'<tr class="tempo-channel-gap"><td colspan="'+headers.length+'"></td></tr>'+average('Geral');
+    return '<tr class="tempo-block-title"><th colspan="'+headers.length+'">'+'<span class="tempo-unit-label">'+esc(name)+'</span></th></tr>'+header+modalRows('Atacado')+modalRows('Varejo')+average('Atacado')+average('Varejo')+'<tr class="tempo-channel-gap"><td colspan="'+headers.length+'"></td></tr>'+average('Geral');
    }).join('');
    body.innerHTML='<p class="tempo-reference">'+br(selected[0])+' a '+br(selected.at(-1))+' · '+selected.length+' dia(s) selecionado(s) · até '+br(source.fim)+' (D−1) · Horas e minutos · Médias ponderadas pelo peso líquido</p><div class="tempo-summary" tabindex="0" role="region" aria-label="Resumo dos tempos. Role horizontalmente para consultar os períodos."><table class="cg-table" style="width:'+(270+periods.length*104+136)+'px"><colgroup><col style="width:150px"><col style="width:120px">'+periods.map(()=>'<col style="width:104px">').join('')+'<col style="width:136px"></colgroup><tbody>'+summary+'</tbody></table></div><div class="tempo-used">'+unitRows.map(u=>{
     const totalKg=u.cargas.reduce((n,r)=>n+Number(r.kg||0),0),totalTime=u.cargas.reduce((n,r)=>n+Number(r.segundos||0),0),name=u.unidade==='10'?'Ave Nova':'Real Alimentos';
-    return '<details><summary>Carregamentos utilizados · '+name+' · '+u.cargas.length+'</summary><p>Total: '+num(totalKg)+' kg · Tempo total: '+hora(totalTime)+' · Média ponderada: '+hora(weighted(u.cargas,modals))+'</p>'+table(['Data','Modal','Categoria','Romaneio','Pesagem','Placa','Peso líquido (kg)','Início','Fim','Tempo'],u.cargas.map(r=>[br(r.data),r.modal,categoryOf(r.modal),r.romaneio,r.pesagem,r.placa,num(r.kg),stamp(r.inicio),stamp(r.fim),hora(r.segundos)]))+'</details>';
+    return '<details open><summary>Carregamentos utilizados · '+name+' · '+u.cargas.length+'</summary><p>Total: '+num(totalKg)+' kg · Tempo total: '+hora(totalTime)+' · Média ponderada: '+hora(weighted(u.cargas,modals))+'</p>'+table(['Data','Modal','Categoria','Romaneio','Pesagem','Placa','Peso líquido (kg)','Início','Fim','Tempo'],u.cargas.map(r=>[br(r.data),r.modal,categoryOf(r.modal),r.romaneio,r.pesagem,r.placa,num(r.kg),stamp(r.inicio),stamp(r.fim),hora(r.segundos)]))+'</details>';
    }).join('')+'</div>';
-   requestAnimationFrame(()=>{const scroll=body.querySelector('.tempo-summary');if(scroll)scroll.scrollLeft=scroll.scrollWidth;syncDock();});
+   requestAnimationFrame(()=>{const scroll=body.querySelector('.tempo-summary');if(scroll)scroll.scrollLeft=0;syncDock();});
   }
   async function load(){
    const id=++generation;controller?.abort();controller=new AbortController();source=null;body.textContent='Carregando tempos de carregamento…';
@@ -167,11 +167,12 @@ window.PcpCarregamento=(()=>{
   dialog.querySelector('.tempo-filters').addEventListener('click',e=>{const host=e.target.closest('.pcp-select-multi');if(host){closeMenus(host);queueMicrotask(positionMenus);}},true);
   dialog.querySelector('.cg-stops-body').addEventListener('scroll',positionMenus);window.addEventListener('resize',positionMenus);
   dialog.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.querySelector('.pcp-select-multi.open')){e.preventDefault();e.stopPropagation();closeMenus();}});
-  for(const [key,field] of Object.entries(fields))field.onchange=()=>{refresh(key);render();};
+  for(const [key,field] of Object.entries(fields))field.onchange=()=>{if(key==='Modal')modalSelection=null;refresh(key);render();};
+  body.addEventListener('click',e=>{const button=e.target.closest('[data-tempo-modal]');if(!button)return;const m=button.dataset.tempoModal;if(modalSelection?.modal===m){fields.Modal.value=modalSelection.before;modalSelection=null;}else{modalSelection={modal:m,before:fields.Modal.value};fields.Modal.value=m;}render();closeMenus();});
   const switcher=document.createElement('div');switcher.className='tempo-view-switch';switcher.innerHTML=['dia','semana','mes'].map((v,i)=>'<button type="button" class="button" data-tempo-mode="'+v+'">'+['Diário','Semanal','Mensal'][i]+'</button>').join('');dialog.querySelector('.tempo-filters').append(switcher);function syncMode(){switcher.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.tempoMode===viewMode));}switcher.onclick=e=>{if(e.target.dataset.tempoMode){viewMode=e.target.dataset.tempoMode;syncMode();render();}};syncMode();
-  dialog.querySelector('.tempo-clear').onclick=()=>{if(source){setup(false);render();closeMenus();}};
+  dialog.querySelector('.tempo-clear').onclick=()=>{if(source){modalSelection=null;setup(false);render();closeMenus();}};
   dialog.querySelector('.tempo-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{generation++;controller?.abort();closeMenus();});
-  async function open(filters){current=filters;viewMode=filters.visao||'semana';syncMode();if(!dialog.open)dialog.showModal();await load();}
+  async function open(filters){modalSelection=null;current=filters;viewMode=filters.visao||'semana';syncMode();if(!dialog.open)dialog.showModal();await load();}
   return {open};
  }
  return {create};

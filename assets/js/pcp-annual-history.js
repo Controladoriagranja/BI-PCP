@@ -9,7 +9,7 @@ window.PcpAnnualHistory=(()=>{
   return '<button type="button" class="cg-annual-button" data-cg-'+(mode==='diario'?'daily':'annual')+'="'+Number(indicator.ordem)+'" aria-haspopup="dialog" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+icon+'</button>';
  }
  const referenceLabel=indicator=>Number(indicator.ordem)<=10?'Cirúrgico':'Meta';
- const value=(v,indicator)=>v==null?'—':indicator.unidade==='duracao'?[Math.floor(Math.round(v/60)/60),Math.round(v/60)%60].map(n=>String(n).padStart(2,'0')).join(':'):(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
+ const value=(v,indicator)=>v==null?'—':indicator.unidade==='kg'?Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg':indicator.unidade==='duracao'?[Math.floor(Math.round(v/60)/60),Math.round(v/60)%60].map(n=>String(n).padStart(2,'0')).join(':'):(Number(v)*(indicator.unidade==='min'?1:100)).toLocaleString('pt-BR',{minimumFractionDigits:indicator.unidade==='min'?0:2,maximumFractionDigits:2})+(indicator.unidade==='min'?' min':'%');
  function seriesFor(payload,indicator,keys,years,mode='mensal',visibleKeys=keys){
   const selected=new Set(years.map(String)),limit=payload.data_limite?.slice(0,7);
   const daily=mode==='diario';
@@ -44,7 +44,7 @@ window.PcpAnnualHistory=(()=>{
        for(let attempt=0;attempt<2;attempt++){
         try{
          const signal=AbortSignal.any([requestController.signal,AbortSignal.timeout(60000)]);
-         const result=await get('/api/pcp/comparativo/cirurgico-geral',{ano:task.year,mes:task.month,versao:'ponderado-20261216-4'},{silent:true,signal});
+         const result=await get('/api/pcp/comparativo/cirurgico-geral',{ano:task.year,mes:task.month,versao:'devolucao-industrial-20261218-1'},{silent:true,signal});
          if(!result?.ok||!Array.isArray(result.dias)||!Array.isArray(result.mensal))throw Error('Resposta do histórico incompleta.');
          results[index]=result;break;
         }catch(error){if(requestController.signal.aborted||attempt||[401,403,422].includes(error.status))throw error;}
@@ -83,7 +83,7 @@ window.PcpAnnualHistory=(()=>{
    find('.cg-annual-scroll').hidden=true;
    find('.cg-annual-chart').setAttribute('aria-label',daily?'Evolução diária':'Histórico mensal do ano');
    find('.cg-annual-note').textContent=(daily?'Dias sem dados nas unidades selecionadas são ocultados; valores zero são mantidos.':'Meses sem base não são substituídos por zero.')+' Arraste a barra abaixo do gráfico para ver os outros períodos. Passe o mouse nos pontos para consultar os valores.';
-   find('.cg-annual-formula').textContent=indicator.unidade==='min'?(daily?'Minutos de cada dia, com a meta diária em linha tracejada.':'Minutos acumulados em cada mês. Linha tracejada em patamares: meta do mês completo, de segunda a sábado, sem domingos; varia com a quantidade de dias de cada mês.'):(daily?'Mesmos valores diários da tabela, sem médias ou somas de percentuais.':indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
+   find('.cg-annual-formula').textContent=indicator.unidade==='kg'?indicator.meta_descricao:indicator.unidade==='min'?(daily?'Minutos de cada dia, com a meta diária em linha tracejada.':'Minutos acumulados em cada mês. Linha tracejada em patamares: meta do mês completo, de segunda a sábado, sem domingos; varia com a quantidade de dias de cada mês.'):(daily?'Mesmos valores diários da tabela, sem médias ou somas de percentuais.':indicator.meta_descricao||'Mesmos valores do acumulado mensal do comparativo; sem média dos percentuais diários.');
    if(!dialog.open)dialog.showModal();
    try{
     const yearParam=years.join(','),cacheKey=yearParam+'|'+String(sourceVersion||''),cached=cache.get(cacheKey);

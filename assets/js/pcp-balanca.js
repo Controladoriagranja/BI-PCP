@@ -90,7 +90,7 @@ window.PcpCarregamento=(()=>{
   const dialog=document.createElement('dialog');dialog.className='cg-dialog cg-stops-dialog balanca-dialog tempo-dialog';dialog.setAttribute('aria-label','Tempo de carregamento');
   dialog.innerHTML='<header class="cg-stops-header"><h2>Tempo de carregamento</h2><button type="button" class="button tempo-close">Fechar</button></header><div class="cg-stops-body"><div class="pcp-toolbar tempo-filters">'+[['Ano','Year'],['Mês','Month'],['Semana','Week'],['Dia','Day'],['Unidade','Unit'],['Modal','Modal'],['Categoria','Category']].map(([label,id])=>'<label>'+label+'<select id="tempo'+id+'"></select></label>').join('')+'<button type="button" class="button tempo-clear">Limpar filtros</button></div><div class="tempo-result" aria-live="polite"></div></div>';
   const dock=document.createElement('div');dock.className='tempo-scroll-dock';dock.setAttribute('aria-label','Rolagem horizontal dos períodos');dock.tabIndex=0;dock.innerHTML='<div></div>';dialog.append(dock);
-  function syncDock(){const table=dialog.querySelector('.tempo-summary');dock.hidden=!table||table.scrollWidth<=table.clientWidth;if(table){dock.firstElementChild.style.width=table.scrollWidth+'px';dock.scrollLeft=table.scrollLeft;}}
+  function syncDock(){const table=dialog.querySelector('.tempo-summary');dock.hidden=!table||table.scrollWidth<=table.clientWidth;if(table){dock.firstElementChild.style.width=(dock.clientWidth+Math.max(0,table.scrollWidth-table.clientWidth))+'px';dock.scrollLeft=table.scrollLeft;}}
   dock.addEventListener('scroll',()=>{const table=dialog.querySelector('.tempo-summary');if(table&&Math.abs(table.scrollLeft-dock.scrollLeft)>1)table.scrollLeft=dock.scrollLeft;});
   dialog.addEventListener('scroll',e=>{if(e.target.matches?.('.tempo-summary'))syncDock();},true);window.addEventListener('resize',syncDock);
   document.body.append(dialog);const body=dialog.querySelector('.tempo-result'),fields=Object.fromEntries(['Year','Month','Week','Day','Unit','Modal','Category'].map(k=>[k,dialog.querySelector('#tempo'+k)]));
@@ -150,10 +150,10 @@ window.PcpCarregamento=(()=>{
     const totalKg=u.cargas.reduce((n,r)=>n+Number(r.kg||0),0),totalTime=u.cargas.reduce((n,r)=>n+Number(r.segundos||0),0),name=u.unidade==='10'?'Ave Nova':'Real Alimentos';
     return '<details open><summary>Carregamentos utilizados · '+name+' · '+u.cargas.length+'</summary><p>Total: '+num(totalKg)+' kg · Tempo total: '+hora(totalTime)+' · Média ponderada: '+hora(weighted(u.cargas,modals))+'</p>'+table(['Data','Modal','Categoria','Romaneio','Pesagem','Placa','Peso líquido (kg)','Início','Fim','Tempo'],u.cargas.map(r=>[br(r.data),r.modal,categoryOf(r.modal),r.romaneio,r.pesagem,r.placa,num(r.kg),stamp(r.inicio),stamp(r.fim),hora(r.segundos)]))+'</details>';
    }).join('')+'</div>';
-   requestAnimationFrame(()=>{const scroll=body.querySelector('.tempo-summary');if(scroll)scroll.scrollLeft=0;syncDock();});
+   requestAnimationFrame(()=>{const scroll=body.querySelector('.tempo-summary');if(scroll){scroll.scrollLeft=scroll.scrollWidth;syncDock();}});
   }
   async function load(){
-   const id=++generation;controller?.abort();controller=new AbortController();source=null;body.textContent='Carregando tempos de carregamento…';
+   const id=++generation;controller?.abort();controller=new AbortController();source=null;dock.hidden=true;body.textContent='Carregando tempos de carregamento…';
    try{
     const result=await api('/api/pcp/comparativo/tempo-carregamento',{...current,dias:undefined,inicio:String(current.fim).slice(0,4)+'-01-01',historico:false,unidade:'10,111',modal:undefined,versao:'ponderado-20261216-6'},{silent:true,signal:controller.signal});if(id!==generation)return;
     if(!result.ok||!Array.isArray(result.unidades))throw Error('Resposta de tempos incompleta.');source=result;

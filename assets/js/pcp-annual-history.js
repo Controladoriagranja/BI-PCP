@@ -44,7 +44,7 @@ window.PcpAnnualHistory=(()=>{
        for(let attempt=0;attempt<2;attempt++){
         try{
          const signal=AbortSignal.any([requestController.signal,AbortSignal.timeout(60000)]);
-         const result=await get('/api/pcp/comparativo/cirurgico-geral',{ano:task.year,mes:task.month,versao:'devolucao-industrial-20261218-1'},{silent:true,signal});
+         const result=await get('/api/pcp/comparativo/cirurgico-geral',{ano:task.year,mes:task.month,versao:'devolucao-industrial-meta-20261218-2'},{silent:true,signal});
          if(!result?.ok||!Array.isArray(result.dias)||!Array.isArray(result.mensal))throw Error('Resposta do histórico incompleta.');
          results[index]=result;break;
         }catch(error){if(requestController.signal.aborted||attempt||[401,403,422].includes(error.status))throw error;}
@@ -121,7 +121,10 @@ window.PcpAnnualHistory=(()=>{
      return line;
     });
     const references=[];
-    if(indicator.unidade==='min'){
+    if(indicator.ordem===19){
+     const lookup=new Map((daily?payload.dias:payload.mensal).map(b=>[daily?String(b.data).slice(0,10):b.mes,b.meta_devolucao_industrial]));
+     references.push({name:daily?'Meta · 50 kg/dia':'Meta proporcional mensal (kg)',targets:data.periods.map(p=>lookup.get(p)??(daily?indicator.meta:null)),color:'#bd7200'});
+    }else if(indicator.unidade==='min'){
      const groups=new Map();
      for(const key of activeKeys){const daily=Number(indicator.metas_por_coluna?.[key]??(key==='10'?60:indicator.meta));if(Number.isFinite(daily)&&daily>=0){if(!groups.has(daily))groups.set(daily,[]);groups.get(daily).push(columns[key]);}}
      for(const [dailyTarget,names]of groups){
@@ -133,7 +136,7 @@ window.PcpAnnualHistory=(()=>{
      const meta=Number(indicator.meta),name=referenceLabel(indicator)+' · '+value(meta,indicator);
      references.push({name,targets:data.periods.map(()=>meta),color:'#bd7200'});
     }
-    for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,step:indicator.unidade==='min'&&!daily?'middle':false,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},markLine:ref.targets.length&&new Set(ref.targets).size===1?{silent:true,symbol:'none',lineStyle:{color:ref.color,width:1.5,type:'dashed'},label:{show:false},data:[{yAxis:ref.targets[0]}]}:undefined,z:1});
+    for(const ref of references)series.push({name:ref.name,type:'line',data:ref.targets,step:(indicator.unidade==='min'||indicator.ordem===19)&&!daily?'middle':false,symbol:'none',connectNulls:false,lineStyle:{color:ref.color,width:1.5,type:'dashed'},itemStyle:{color:ref.color},label:{show:false},labelLine:{show:false},markLine:ref.targets.length&&new Set(ref.targets).size===1?{silent:true,symbol:'none',lineStyle:{color:ref.color,width:1.5,type:'dashed'},label:{show:false},data:[{yAxis:ref.targets[0]}]}:undefined,z:1});
     const legendSelected=Object.fromEntries(Object.entries(columns).map(([key,name])=>[name,activeKeys.includes(key)]));
     for(const ref of references)legendSelected[ref.name]=referenceSelected[ref.name]!==false;
     const visible=Math.max(2,Math.floor((chart.getWidth()-110)/105)),last=Math.max(0,labels.length-1),first=Math.max(0,labels.length-visible);

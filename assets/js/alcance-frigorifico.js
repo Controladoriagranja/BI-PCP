@@ -7,7 +7,7 @@
     const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const today = () => new Intl.DateTimeFormat('en-CA', {timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const br = d => d.split('-').reverse().join('/');
-    let view = 'faturamento', period = 'dia', rows = [], controller, sequence = 0, sortKey = 'alcance', ascending = true;
+    let view = 'alcance', period = 'dia', rows = [], controller, sequence = 0, sortKey = 'alcance', ascending = true;
     function reset() { const date = today(); ui.start.value = date.slice(0,7)+'-01'; ui.end.value = date; ui.end.max=date; ui.start.max=date; ui.unit.value=''; ui.product.value=''; }
     function bucket(d) {
         if (period==='dia') return d;
@@ -32,36 +32,50 @@
             const total=p.days.reduce((s,r)=>s+Number(r.faturamento||0),0);
             return {...p, media:last.media_diaria, estoque:last.estoque, alcance:last.alcance, total};
         });
-        products.sort((a,b)=>a.unidade.localeCompare(b.unidade)|| (a[sortKey]==null?1:b[sortKey]==null?-1:(Number(a[sortKey])-Number(b[sortKey]))*(ascending?1:-1)) || a.produto.localeCompare(b.produto));
+        products.sort((a,b)=>a.unidade.localeCompare(b.unidade)|| (a[sortKey]==null?(b[sortKey]==null?0:1):b[sortKey]==null?-1:(Number(a[sortKey])-Number(b[sortKey]))*(ascending?1:-1)) || a.produto.localeCompare(b.produto));
         const heads=periods.map(d=>`<th>${escape(period==='mes'?d.slice(5)+'/'+d.slice(0,4):br(d))}</th>`).join('');
         const summaries=[['media','Média diária'],['estoque','Saldo atual'],['alcance','Alcance (dias)'],['total','Fat. total']];
-        let lastUnit='';
+        let lastUnit='', rowIndex=0;
         const body=products.map(p=>{
+            if(p.unidade!==lastUnit)rowIndex=0;
             const section=p.unidade!==lastUnit?`<tr class="alcance-unit"><th colspan="${periods.length+6}"><span>${names[p.unidade]}</span></th></tr>`:'';lastUnit=p.unidade;
             const cells=periods.map(key=>{
                 const ds=p.days.filter(r=>bucket(r.dia)===key);
                 const value=view==='faturamento'?(ds.some(r=>r.faturamento!=null)?ds.reduce((s,r)=>s+Number(r.faturamento||0),0):null):ds.at(-1)?.[view];
                 return `<td>${format(value)}</td>`;
             }).join('');
-            return section+`<tr><th scope="row">${escape(p.produto)} — ${escape(p.descricao)}</th><td>${view==='alcance'?'dias':'KG'}</td>${cells}${summaries.map(([k])=>`<td>${format(p[k])}</td>`).join('')}</tr>`;
+            return section+`<tr class="alcance-product-row ${rowIndex++%2===0?'alcance-row-light':'alcance-row-alternate'}"><th scope="row">${escape(p.produto)} — ${escape(p.descricao)}</th><td>${view==='alcance'?'dias':'KG'}</td>${cells}${summaries.map(([k])=>`<td>${format(p[k])}</td>`).join('')}</tr>`;
         }).join('');
         ui.table.innerHTML=products.length?`<table class="diario-alcance" style="width:${330+periods.length*120+440}px"><colgroup><col style="width:260px"><col style="width:70px">${periods.map(()=>'<col style="width:120px">').join('')}${summaries.map(()=>'<col style="width:110px">').join('')}</colgroup><thead><tr><th>Produto</th><th>Un</th>${heads}${summaries.map(([k,l])=>`<th><button class="alcance-sort" data-sort="${k}">${l} ${k===sortKey?(ascending?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`:'<p>Nenhum produto encontrado.</p>';
         requestAnimationFrame(()=>{ui.table.scrollLeft=ui.table.scrollWidth;});
     }
+    function updateHeader(value, token) {
+        if (token!==sequence) return;
+        const date=value?new Date(value):null;
+        if(date&&!Number.isNaN(date.getTime())) $('pcpUltimaAtualizacao').textContent=date.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'})+' - '+date.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour12:false});
+    }
+    async function refreshHeader(result, token) {
+        if(result.ultima_atualizacao){updateHeader(result.ultima_atualizacao,token);return;}
+        try {
+            const health=await apiGet(APP_CONFIG.endpoints.health,{}, {silent:true});
+            if(health.ok)updateHeader(health.ultima_carga,token);
+        } catch (_) {}
+    }
     async function load() {
+        if(window.PortalFilterUI?.defer(()=>load(),2))return;
         const token=++sequence;controller?.abort();controller=new AbortController();ui.status.textContent='Consultando estoque e faturamento…';
         try {
             const result=await apiGet('/api/pcp/alcance-estoque',{inicio:ui.start.value,fim:ui.end.value,unidade:ui.unit.value||'10,111'},{silent:true,signal:controller.signal});
             if(token!==sequence)return;
             if(!result.ok||!Array.isArray(result.dados))throw Error('Resposta incompleta.');
-            rows=result.dados;render();ui.status.textContent='Vendas até D−1 · Estoque conforme carga de cada dia';
+            rows=result.dados;render();refreshHeader(result,token);ui.status.textContent='Vendas até D−1 · Estoque conforme carga de cada dia';
         }catch(e){if(token===sequence&&e.name!=='AbortError'){ui.status.textContent='Consulta indisponível. Confira a API de Alcance de Estoque.';ui.table.replaceChildren();}}
     }
     reset();PcpMulti.enhance($('alcanceFilters'));
-    $('alcanceAtualizar').onclick=load;$('alcanceLimpar').onclick=()=>{reset();load();};ui.unit.onchange=ui.start.onchange=ui.end.onchange=load;ui.product.oninput=render;
+    $('alcanceAtualizar').onclick=load;$('alcanceLimpar').onclick=()=>{reset();view='alcance';period='dia';sortKey='alcance';ascending=true;document.querySelectorAll('#alcanceVisao button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));document.querySelectorAll('#alcancePeriodo button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.period===period)));load();};ui.unit.onchange=ui.start.onchange=ui.end.onchange=load;ui.product.oninput=render;
     for(const [id,attr,assign] of [['alcanceVisao','view',v=>view=v],['alcancePeriodo','period',v=>period=v]]){
         $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;assign(b.dataset[attr]);$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render();};
     }
     ui.table.onclick=e=>{const b=e.target.closest('[data-sort]');if(b){ascending=sortKey===b.dataset.sort?!ascending:true;sortKey=b.dataset.sort;render();}};
-    $('alcanceFx').onclick=()=>$('alcanceFormula').showModal();load();
+    $('alcanceFx').onclick=()=>$('alcanceFormula').showModal();window.PortalFilterUI?.setApplyTask(()=>load());load();
 })();

@@ -97,3 +97,38 @@
 .diario-data-limit{color:var(--muted-foreground);font-size:11px}
 #alcanceFormula{max-width:min(650px,90vw);border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground);padding:22px}
 @media(max-width:767px){.diario-table-scroll:has(.diario-alcance){--indicator-width:160px;--unit-width:35px;--summary-width:80px}.diario-table-card .diario-alcance tr>:nth-last-child(-n+4){position:static}.diario-table-card .diario-alcance thead th:nth-last-child(-n+4){position:sticky;top:0}.diario-table-scroll{max-height:70dvh}}
+
+/* Filtros compactos no padrão do Comparativo Cirúrgico. */
+.diario-report[data-page="alcance-estoque"] .filter-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:12px;padding:12px 14px}
+.diario-report[data-page="alcance-estoque"] .filter-card-top{align-self:end;margin:0 0 10px}
+.diario-report[data-page="alcance-estoque"] .filter-card-top h2{font-size:13px}
+.diario-report[data-page="alcance-estoque"] .filters-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.3fr);gap:12px;min-width:0}
+.diario-report[data-page="alcance-estoque"] .filter-field{min-width:0;margin:0}
+.diario-report[data-page="alcance-estoque"] .filter-field>span{font-size:11px;font-weight:400;margin-bottom:5px;color:var(--muted-foreground)}
+.diario-report[data-page="alcance-estoque"] select[hidden]{display:none!important}
+.diario-report[data-page="alcance-estoque"] .filter-field>input,.diario-report[data-page="alcance-estoque"] .checkbox-multiselect-trigger{width:100%;min-width:0;height:36px;min-height:36px;box-sizing:border-box;border:1px solid var(--input);border-radius:9px;background:var(--background);color:var(--foreground);font:inherit;font-size:12px;padding:0 11px}
+.diario-report[data-page="alcance-estoque"] .filter-field>input:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.diario-report[data-page="alcance-estoque"] .diario-actions{margin:0;align-self:end;white-space:nowrap}
+.diario-report[data-page="alcance-estoque"] .diario-actions .button{height:36px;min-height:36px}
+.diario-report[data-page="alcance-estoque"] #alcanceLimpar{background:var(--card);border-color:var(--border);color:var(--foreground)}
+/* Cabeçalho e linhas do Diário da Fábrica. */
+.diario-table-caption{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 12px}
+.diario-data-limit{font-size:10px;font-weight:400;color:var(--muted-foreground);margin:0}
+.diario-table-heading #alcanceFx{background:var(--card);color:var(--muted-foreground);border:1px solid var(--border);font-style:italic;font-size:14px;padding:3px;width:36px;height:30px;min-height:30px}
+.diario-table-scroll{max-height:calc(100dvh - 220px);overflow:auto}
+.diario-table-card .diario-alcance thead th{height:52px;box-sizing:border-box;position:sticky;top:0;z-index:4;padding:6px 8px;line-height:16px;font-weight:650;background:var(--secondary)}
+.diario-table-card .diario-alcance thead th:nth-child(-n+2),.diario-table-card .diario-alcance thead th:nth-last-child(-n+4){z-index:5}
+.diario-table-card .diario-alcance tbody .alcance-unit th{background:var(--secondary);color:var(--foreground);font-weight:650;border-top:1px solid var(--border);padding:5px 10px;line-height:16px;text-align:left}
+.diario-table-card .diario-alcance tbody .alcance-row-light>*{background:var(--card)}
+.diario-table-card .diario-alcance tbody .alcance-row-alternate>*{background:var(--secondary)}
+.alcance-sort{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-weight:inherit;max-width:100%}
+@media(max-width:900px){.diario-report[data-page="alcance-estoque"] .filter-card{grid-template-columns:auto minmax(0,1fr)}.diario-report[data-page="alcance-estoque"] .diario-actions{grid-column:2;justify-content:flex-end}}
+@media(max-width:600px){.diario-report[data-page="alcance-estoque"] .filter-card{grid-template-columns:1fr}.diario-report[data-page="alcance-estoque"] .filter-card-top{margin:0}.diario-report[data-page="alcance-estoque"] .filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.diario-report[data-page="alcance-estoque"] .diario-actions{grid-column:1}.diario-table-scroll{max-height:70dvh}}
+
+/* Cabeçalho com os componentes compartilhados do Frigorífico. */
+.diario-report[data-page="alcance-estoque"] .header-toolbar{gap:14px}
+.diario-report[data-page="alcance-estoque"] .pcp-header-update{display:flex;flex-direction:column;gap:4px;padding-right:0;border-right:0;flex-shrink:0}
+.diario-report[data-page="alcance-estoque"] .pcp-header-update>span{font-size:11px;color:var(--muted-foreground)}
+.diario-report[data-page="alcance-estoque"] .pcp-header-update>strong{font-size:13px;font-weight:650;white-space:nowrap}
+.diario-report[data-page="alcance-estoque"] .pcp-theme-button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;min-height:38px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);font-size:20px;position:static;align-self:center}
+@media(max-width:767px){.diario-report[data-page="alcance-estoque"] .pcp-header-update>strong{font-size:12px}.diario-report[data-page="alcance-estoque"] .header-toolbar{flex-wrap:wrap;gap:8px}}

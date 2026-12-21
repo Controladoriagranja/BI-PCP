@@ -46,7 +46,7 @@
             }).join('');
             return section+`<tr class="alcance-product-row ${rowIndex++%2===0?'alcance-row-light':'alcance-row-alternate'}"><th scope="row">${escape(p.produto)} — ${escape(p.descricao)}</th><td>${view==='alcance'?'dias':'KG'}</td>${cells}${summaries.map(([k])=>`<td>${format(p[k])}</td>`).join('')}</tr>`;
         }).join('');
-        ui.table.innerHTML=products.length?`<table class="diario-alcance" style="width:${330+periods.length*120+440}px"><colgroup><col style="width:260px"><col style="width:70px">${periods.map(()=>'<col style="width:120px">').join('')}${summaries.map(()=>'<col style="width:110px">').join('')}</colgroup><thead><tr><th>Produto</th><th>Un</th>${heads}${summaries.map(([k,l])=>`<th><button class="alcance-sort" data-sort="${k}">${l} ${k===sortKey?(ascending?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`:'<p>Nenhum produto encontrado.</p>';
+        ui.table.innerHTML=products.length?`<table class="diario-alcance" style="width:100%;min-width:calc(var(--indicator-width) + var(--unit-width) + 4 * var(--summary-width) + ${periods.length*120}px)"><colgroup><col style="width:var(--indicator-width)"><col style="width:var(--unit-width)">${periods.map(()=>'<col>').join('')}${summaries.map(()=>'<col style="width:var(--summary-width)">').join('')}</colgroup><thead><tr><th>Produto</th><th>Un</th>${heads}${summaries.map(([k,l])=>`<th><button class="alcance-sort" data-sort="${k}">${l} ${k===sortKey?(ascending?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`:'<p>Nenhum produto encontrado.</p>';
         requestAnimationFrame(()=>{ui.table.scrollLeft=ui.table.scrollWidth;});
     }
     function updateHeader(value, token) {

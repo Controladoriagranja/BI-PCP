@@ -92,7 +92,7 @@
 .diario-table-card .diario-alcance .alcance-unit th{position:static;width:auto;text-align:left;background:var(--secondary);color:var(--primary);padding:5px 10px}
 .alcance-unit span{position:sticky;left:10px;display:inline-block}
 .alcance-sort{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer;padding:0}
-.diario-report .filter-field input{width:100%;min-height:36px;box-sizing:border-box}
+.diario-report .filter-field>input{width:100%;min-height:36px;box-sizing:border-box}
 .diario-report .filter-field .pcp-select-multi{width:100%}
 .diario-data-limit{color:var(--muted-foreground);font-size:11px}
 #alcanceFormula{max-width:min(650px,90vw);border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--foreground);padding:22px}
@@ -132,3 +132,42 @@
 .diario-report[data-page="alcance-estoque"] .pcp-header-update>strong{font-size:13px;font-weight:650;white-space:nowrap}
 .diario-report[data-page="alcance-estoque"] .pcp-theme-button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;min-height:38px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--foreground);font-size:20px;position:static;align-self:center}
 @media(max-width:767px){.diario-report[data-page="alcance-estoque"] .pcp-header-update>strong{font-size:12px}.diario-report[data-page="alcance-estoque"] .header-toolbar{flex-wrap:wrap;gap:8px}}
+
+/* Seletor compartilhado: dimensões do Comparativo Cirúrgico. */
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect.open{z-index:201}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-multiselect-panel{
+ box-sizing:border-box;min-width:0;width:max(100%,220px);max-width:calc(100vw - 32px);
+ max-height:320px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--foreground);
+ box-shadow:0 6px 20px #3427251a;overflow:hidden;counter-reset:pcp-filter-options;
+}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect.open .checkbox-multiselect-panel{display:flex;flex-direction:column}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-multiselect-search-wrap{flex:none;padding:9px;border-bottom:1px solid var(--border)}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-multiselect-search{
+ box-sizing:border-box;width:100%;height:36px;min-height:36px;margin:0;padding:0 10px;
+ border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font-size:12px;
+}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-multiselect-list{
+ flex:1 1 auto;min-height:0;max-height:232px;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 6px;
+}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option{
+ box-sizing:border-box;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+ gap:9px;min-height:38px;margin:0;padding:8px;border-radius:4px;color:var(--muted-foreground);font-size:12px;text-align:left;
+}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option[hidden]{display:none}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option:not(.checkbox-option-all){counter-increment:pcp-filter-options}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option input[type=checkbox]{
+ box-sizing:border-box;display:block;flex:0 0 14px;width:14px;min-width:14px;max-width:14px;
+ height:14px;min-height:14px;margin:0;padding:0;accent-color:var(--primary);
+}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option span{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option-all{
+ position:sticky;top:0;z-index:1;flex-shrink:0;border-radius:0;border-bottom:1px solid var(--border);background:var(--card);font-weight:600;
+}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-option:hover{background:var(--background)}
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect .checkbox-multiselect-panel::after{
+ content:counter(pcp-filter-options) " opções";display:block;flex:none;padding:8px 14px;
+ border-top:1px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:11px;line-height:16px;
+}
+
+.diario-report[data-page="alcance-estoque"] .checkbox-multiselect-list{overflow-x:hidden}
+.diario-report[data-page="alcance-estoque"] .checkbox-option span{flex:1 1 auto}

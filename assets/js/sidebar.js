@@ -14,6 +14,11 @@
         "href": "index.html?visao=geral"
     },
     {
+        "id": "alcance-estoque",
+        "label": "Alcance de Estoque",
+        "href": "alcance-estoque.html"
+    },
+    {
         "id": "report-g1",
         "label": "Comparativo Frigoríficos",
         "href": "index.html?relatorio=g1"

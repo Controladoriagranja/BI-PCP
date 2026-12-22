@@ -47,6 +47,6 @@ cargas AS (
  LEFT JOIN LATERAL (SELECT sum(x.faturamento) total FROM vendas x WHERE x.unidade=p.unidade AND x.produto=p.produto AND x.dia>= (d.dia-interval '3 months')::date AND x.dia<d.dia) h ON true
 )
 SELECT unidade,produto,descricao,dia,estoque,faturamento,media_diaria,
- CASE WHEN estoque>=0 AND media_diaria>0 THEN estoque/media_diaria END
+ CASE WHEN media_diaria>0 THEN estoque/media_diaria END
  FROM serie ORDER BY unidade,produto,dia;
 $$;

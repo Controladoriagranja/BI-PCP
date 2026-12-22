@@ -26,7 +26,9 @@
         }
         const dates=[...new Set(rows.map(r=>r.dia))].sort();
         const periods=[...new Set(dates.map(bucket))];
-        const products=[...groups.values()].map(p=>{
+        const products=[...groups.values()]
+            .filter(p=>p.days.some(r=>r.alcance!=null && r.alcance!=='' && Number.isFinite(Number(r.alcance))))
+            .map(p=>{
             p.days.sort((a,b)=>a.dia.localeCompare(b.dia));
             const last=p.days.at(-1);
             const total=p.days.reduce((s,r)=>s+Number(r.faturamento||0),0);

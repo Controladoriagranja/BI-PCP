@@ -27,7 +27,8 @@ cargas AS (
  FROM comercial.faturamento_cfop f JOIN empresas u ON ltrim(btrim(f.unidade_documento),'0')=u.unidade
  WHERE u.unidade=ANY($3) AND f.data>=($1-interval '3 months')::date
  AND f.data<least($2+1,(CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date)
- AND btrim(f.cfop_descricao) ILIKE 'VENDA%' AND nullif(ltrim(btrim(f.produto),'0'),'') IS NOT NULL
+ AND translate(lower(coalesce(f.cfop_descricao, '')), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') NOT LIKE '%remessa%'
+ AND translate(lower(coalesce(f.cfop_descricao, '')), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') NOT LIKE '%outras saidas%' AND nullif(ltrim(btrim(f.produto),'0'),'') IS NOT NULL
 ), vendas AS (
  SELECT unidade,dia,CASE WHEN unidade='111' AND codigo ~ '^1[0-9]{3}$' THEN ltrim(substr(codigo,2),'0') ELSE codigo END produto,
  max(descricao) descricao,sum(peso) faturamento FROM vendas_base GROUP BY 1,2,3

@@ -34,21 +34,31 @@
             const total=p.days.reduce((s,r)=>s+Number(r.faturamento||0),0);
             return {...p, media:last.media_diaria, estoque:last.estoque, alcance:last.alcance, total};
         });
-        products.sort((a,b)=>a.unidade.localeCompare(b.unidade)|| (a[sortKey]==null?(b[sortKey]==null?0:1):b[sortKey]==null?-1:(Number(a[sortKey])-Number(b[sortKey]))*(ascending?1:-1)) || a.produto.localeCompare(b.produto));
+        const compareText=(a,b)=>String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true,sensitivity:'base'});
+        products.sort((a,b)=>{
+            if(a[sortKey]==null || b[sortKey]==null){
+                if(a[sortKey]!=null)return -1;
+                if(b[sortKey]!=null)return 1;
+            }
+            let comparison=0;
+            if(sortKey==='unidade')comparison=compareText(names[a.unidade],names[b.unidade]);
+            else if(sortKey==='produto'||sortKey==='descricao')comparison=compareText(a[sortKey],b[sortKey]);
+            else if(a[sortKey]!=null&&b[sortKey]!=null)comparison=Number(a[sortKey])-Number(b[sortKey]);
+            return comparison*(ascending?1:-1)||compareText(names[a.unidade],names[b.unidade])||compareText(a.produto,b.produto);
+        });
+        const sortHeader=(key,label)=>`<th aria-sort="${key===sortKey?(ascending?'ascending':'descending'):'none'}"><button class="alcance-sort" data-sort="${key}">${label} ${key===sortKey?(ascending?'↑':'↓'):'↕'}</button></th>`;
         const heads=periods.map(d=>`<th>${escape(period==='mes'?d.slice(5)+'/'+d.slice(0,4):br(d))}</th>`).join('');
         const summaries=[['media','Média diária'],['estoque','Saldo atual'],['alcance','Alcance (dias)'],['total','Fat. total']];
-        let lastUnit='', rowIndex=0;
+        let rowIndex=0;
         const body=products.map(p=>{
-            if(p.unidade!==lastUnit)rowIndex=0;
-            const section=p.unidade!==lastUnit?`<tr class="alcance-unit"><th colspan="${periods.length+6}"><span>${names[p.unidade]}</span></th></tr>`:'';lastUnit=p.unidade;
             const cells=periods.map(key=>{
                 const ds=p.days.filter(r=>bucket(r.dia)===key);
                 const value=view==='faturamento'?(ds.some(r=>r.faturamento!=null)?ds.reduce((s,r)=>s+Number(r.faturamento||0),0):null):ds.at(-1)?.[view];
                 return `<td>${format(value)}</td>`;
             }).join('');
-            return section+`<tr class="alcance-product-row ${rowIndex++%2===0?'alcance-row-light':'alcance-row-alternate'}"><th scope="row">${escape(p.produto)} — ${escape(p.descricao)}</th><td>KG</td>${cells}${summaries.map(([k])=>`<td>${format(p[k])}</td>`).join('')}</tr>`;
+            return `<tr class="alcance-product-row ${rowIndex++%2===0?'alcance-row-light':'alcance-row-alternate'}"><td>${escape(p.produto)}</td><th scope="row">${escape(p.descricao)}</th><td>${escape(names[p.unidade]||p.unidade)}</td><td>KG</td>${cells}${summaries.map(([k])=>`<td>${format(p[k])}</td>`).join('')}</tr>`;
         }).join('');
-        ui.table.innerHTML=products.length?`<table class="diario-alcance" style="width:100%;min-width:calc(var(--indicator-width) + var(--unit-width) + 4 * var(--summary-width) + ${periods.length*120}px)"><colgroup><col style="width:var(--indicator-width)"><col style="width:var(--unit-width)">${periods.map(()=>'<col>').join('')}${summaries.map(()=>'<col style="width:var(--summary-width)">').join('')}</colgroup><thead><tr><th>Produto</th><th>KG</th>${heads}${summaries.map(([k,l])=>`<th><button class="alcance-sort" data-sort="${k}">${l} ${k===sortKey?(ascending?'↑':'↓'):'↕'}</button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`:'<p>Nenhum produto encontrado.</p>';
+        ui.table.innerHTML=products.length?`<table class="diario-alcance" style="width:100%;min-width:calc(var(--code-width) + var(--indicator-width) + var(--company-width) + var(--unit-width) + 4 * var(--summary-width) + ${periods.length*120}px)"><colgroup><col style="width:var(--code-width)"><col style="width:var(--indicator-width)"><col style="width:var(--company-width)"><col style="width:var(--unit-width)">${periods.map(()=>'<col>').join('')}${summaries.map(()=>'<col style="width:var(--summary-width)">').join('')}</colgroup><thead><tr>${sortHeader('produto','Código')}${sortHeader('descricao','Produto')}${sortHeader('unidade','Unidade')}<th>UN</th>${heads}${summaries.map(([k,l])=>sortHeader(k,l)).join('')}</tr></thead><tbody>${body}</tbody></table>`:'<p>Nenhum produto encontrado.</p>';
         requestAnimationFrame(()=>{ui.table.scrollLeft=ui.table.scrollWidth;});
     }
     function updateHeader(value, token) {

@@ -180,3 +180,17 @@ body.diario-report[data-page="alcance-estoque"]{height:100dvh;min-height:0;overf
 .diario-report[data-page="alcance-estoque"] .diario-table-card{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column;margin-bottom:0}
 .diario-report[data-page="alcance-estoque"] .diario-table-heading{flex:0 0 auto}
 .diario-report[data-page="alcance-estoque"] #alcanceTabela{flex:1 1 0;height:auto;min-height:0;max-height:none;min-width:0;overflow:auto;overscroll-behavior:contain}
+
+/* Identificação do produto e da empresa em quatro colunas congeladas. */
+#alcanceTabela{--code-width:76px;--indicator-width:225px;--company-width:118px;--unit-width:50px}
+#alcanceTabela .diario-alcance tr>:nth-child(-n+4){position:sticky;z-index:2;box-shadow:none}
+#alcanceTabela .diario-alcance tr>:nth-child(1){left:0;width:var(--code-width)}
+#alcanceTabela .diario-alcance tr>:nth-child(2){left:var(--code-width);width:var(--indicator-width);border-right:1px solid var(--border)}
+#alcanceTabela .diario-alcance tr>:nth-child(3){left:calc(var(--code-width) + var(--indicator-width));width:var(--company-width)}
+#alcanceTabela .diario-alcance tr>:nth-child(4){left:calc(var(--code-width) + var(--indicator-width) + var(--company-width));width:var(--unit-width);border-right:1px solid var(--primary);box-shadow:3px 0 5px #0000000c}
+#alcanceTabela .diario-alcance thead tr>:nth-child(-n+4){top:0;z-index:5;background:var(--secondary)}
+@media(max-width:950px){
+ #alcanceTabela{--code-width:60px;--indicator-width:145px;--company-width:100px;--unit-width:40px}
+ #alcanceTabela .diario-alcance tr>:nth-child(3),#alcanceTabela .diario-alcance tr>:nth-child(4){position:static;left:auto;box-shadow:none}
+ #alcanceTabela .diario-alcance thead tr>:nth-child(3),#alcanceTabela .diario-alcance thead tr>:nth-child(4){position:sticky;top:0;left:auto;z-index:4}
+}

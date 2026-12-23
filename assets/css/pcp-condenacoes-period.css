@@ -47,3 +47,7 @@
   .cg-cond-dialog .cg-stops-body .cg-cond-clear { height:32px; min-height:32px; padding-inline:12px; }
   .cg-cond-dialog .cg-cond-summary:not([hidden]),.cg-cond-dialog .cg-cond-detail:not([hidden]) { flex:1 0 max(240px,45dvh); }
 }
+
+/* Estado selecionado do acumulado por técnico. */
+.cg-cond-actions .button[aria-pressed="true"]{background:#801427;color:#fff;border-color:#801427;}
+.cg-cond-actions .button[aria-pressed="true"]:hover{background:#681020;border-color:#681020;}

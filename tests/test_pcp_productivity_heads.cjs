@@ -65,6 +65,7 @@ module.exports = (async () => {
   ]);
   assert.equal(new Set(result.map(r => r.empresa_codigo + r.data)).size, result.length);
   assert.ok(all.calls.filter(c => c.params.pagina).length > 1);
+  assert.ok(all.calls.filter(c => c.params.pagina).every(c => c.params.tamanho === 10000), 'Solicita lotes maiores e respeita a paginação limitada pelo servidor');
   const selected = api();
   assert.deepEqual(plain(await heads.load(selected.get, periods, '10,111', signal)), result);
   assert.ok(selected.calls.filter(c => c.params.pagina).every(c => c.params.empresa === undefined), 'Não depende do código de importação para consultar a empresa');

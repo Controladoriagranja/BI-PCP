@@ -65,13 +65,15 @@ window.PcpCirurgico=(()=>{
  }
  // Fonte bruta já publicada. Nenhum indicador ou peso de Rendimento participa desta seleção.
  const productivityHeads=(()=>{
-  // Cada carga compartilha só o catálogo; dados e respostas não persistem entre cargas.
-  const catalogs=new WeakMap();
+  // Reutiliza apenas o catálogo por 60 s; os registros são sempre consultados novamente.
+  const catalogs=new WeakMap(),resolvedCatalogs=new WeakMap();
   // Compartilha somente requisições idênticas na mesma carga.
   const pageRequests=new WeakMap();
   function sharedPage(get,endpoint,params,signal){
-   let requests=pageRequests.get(signal);
-   if(!requests){requests=new Map();pageRequests.set(signal,requests);}
+   let clients=pageRequests.get(get);
+   if(!clients){clients=new WeakMap();pageRequests.set(get,clients);}
+   let requests=clients.get(signal);
+   if(!requests){requests=new Map();clients.set(signal,requests);}
    const key=endpoint+'?'+Object.keys(params).sort().map(name=>name+'='+String(params[name])).join('&');
    if(!requests.has(key)){
     const pending=get(endpoint,params,{silent:true,signal});
@@ -81,11 +83,16 @@ window.PcpCirurgico=(()=>{
    return requests.get(key);
   }
   function catalogFor(get,signal){
+   const cached=resolvedCatalogs.get(get);
+   if(cached&&cached.expires>Date.now())return Promise.resolve(cached.value);
    let requests=catalogs.get(get);
    if(!requests){requests=new WeakMap();catalogs.set(get,requests);}
    let pending=requests.get(signal);
    if(!pending){
-    pending=Promise.resolve().then(()=>get(APP_CONFIG.endpoints.modelo,{}, {silent:true,signal}));
+    pending=Promise.resolve().then(()=>get(APP_CONFIG.endpoints.modelo,{}, {silent:true,signal})).then(value=>{
+     if(value?.ok&&Array.isArray(value.tabelas)&&!signal.aborted)resolvedCatalogs.set(get,{value,expires:Date.now()+60000});
+     return value;
+    });
     requests.set(signal,pending);
     pending.catch(()=>{if(requests.get(signal)===pending)requests.delete(signal);});
    }
@@ -202,7 +209,7 @@ window.PcpCirurgico=(()=>{
      let page=1,expectedTotal=null,received=0;
      do{
       if(signal.aborted)throw new DOMException('Consulta cancelada','AbortError');
-      const result=await sharedPage(get,APP_CONFIG.endpoints.tabelaModelo+encodeURIComponent(table),{...params,pagina:page,tamanho:1000},signal);
+      const result=await sharedPage(get,APP_CONFIG.endpoints.tabelaModelo+encodeURIComponent(table),{...params,pagina:page,tamanho:10000},signal);
       if(!result.ok||result.tabela!==table||!Array.isArray(result.dados)||!Number.isSafeInteger(result.total)||result.total<0||!Number.isSafeInteger(result.tamanho)||result.tamanho<1||result.pagina!==page)throw Error('Resposta de Cabeças incompleta.');
       if(expectedTotal===null)expectedTotal=result.total;
       if(result.total!==expectedTotal||result.dados.length>result.tamanho)throw Error('A fonte de Cabeças mudou durante a consulta. Atualize novamente.');
@@ -234,7 +241,7 @@ window.PcpCirurgico=(()=>{
    let page=1,expectedTotal=null,received=0;
    do{
     if(signal.aborted)throw new DOMException('Consulta cancelada','AbortError');
-    const response=await get(APP_CONFIG.endpoints.tabelaModelo+'metas',{inicio,fim,tela,ativo:'true',pagina:page,tamanho:1000},{silent:true,signal});
+    const response=await get(APP_CONFIG.endpoints.tabelaModelo+'metas',{inicio,fim,tela,ativo:'true',pagina:page,tamanho:10000},{silent:true,signal});
     if(!response.ok||response.tabela!=='metas'||!Array.isArray(response.dados)||!Number.isSafeInteger(response.total)||response.total<0||!Number.isSafeInteger(response.tamanho)||response.tamanho<1||response.pagina!==page)throw Error('Metas de Produtividade indisponíveis ou incompletas.');
     if(expectedTotal===null)expectedTotal=response.total;
     if(response.total!==expectedTotal||response.dados.length>response.tamanho)throw Error('Metas de Produtividade mudaram durante a consulta.');

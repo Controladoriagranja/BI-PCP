@@ -67,6 +67,19 @@ window.PcpCirurgico=(()=>{
  const productivityHeads=(()=>{
   // Cada carga compartilha só o catálogo; dados e respostas não persistem entre cargas.
   const catalogs=new WeakMap();
+  // Compartilha somente requisições idênticas na mesma carga.
+  const pageRequests=new WeakMap();
+  function sharedPage(get,endpoint,params,signal){
+   let requests=pageRequests.get(signal);
+   if(!requests){requests=new Map();pageRequests.set(signal,requests);}
+   const key=endpoint+'?'+Object.keys(params).sort().map(name=>name+'='+String(params[name])).join('&');
+   if(!requests.has(key)){
+    const pending=get(endpoint,params,{silent:true,signal});
+    requests.set(key,pending);
+    Promise.resolve(pending).catch(()=>requests.delete(key));
+   }
+   return requests.get(key);
+  }
   function catalogFor(get,signal){
    let requests=catalogs.get(get);
    if(!requests){requests=new WeakMap();catalogs.set(get,requests);}
@@ -189,7 +202,7 @@ window.PcpCirurgico=(()=>{
      let page=1,expectedTotal=null,received=0;
      do{
       if(signal.aborted)throw new DOMException('Consulta cancelada','AbortError');
-      const result=await get(APP_CONFIG.endpoints.tabelaModelo+encodeURIComponent(table),{...params,pagina:page,tamanho:1000},{silent:true,signal});
+      const result=await sharedPage(get,APP_CONFIG.endpoints.tabelaModelo+encodeURIComponent(table),{...params,pagina:page,tamanho:1000},signal);
       if(!result.ok||result.tabela!==table||!Array.isArray(result.dados)||!Number.isSafeInteger(result.total)||result.total<0||!Number.isSafeInteger(result.tamanho)||result.tamanho<1||result.pagina!==page)throw Error('Resposta de Cabeças incompleta.');
       if(expectedTotal===null)expectedTotal=result.total;
       if(result.total!==expectedTotal||result.dados.length>result.tamanho)throw Error('A fonte de Cabeças mudou durante a consulta. Atualize novamente.');
@@ -1089,7 +1102,7 @@ window.PcpCirurgico=(()=>{
     fields.Dia.value=PcpMulti.values(day).filter(v=>result.dias.some(d=>d.data===v)||v===keepDay).join(',');
     render();if(overviewPending){overviewPending=false;const metric=overviewEntry.get('indicador');if(metric==='paradas')openStops();else if(metric==='condenacao')openCond();else if(metric==='rendimento')openLine(14);else if(['produtividade','aves_media'].includes(metric))selectIndicatorMode('produtividade');}PcpReportHeader.update(result.ultima_atualizacao);document.getElementById('mensagemErro').classList.add('hidden');document.getElementById('estadoConsulta').textContent='Dados reais · até '+result.data_limite.split('-').reverse().join('/')+' (D−1)';
    }catch(e){if(id!==generation||e.name==='AbortError')return;if(e.status===401||e.status===403){data=null;lineChart?.clear();if(dialog.open)dialog.close();document.getElementById('cgDiario').replaceChildren();document.getElementById('cgMensal').replaceChildren();}const error=document.getElementById('mensagemErro');error.textContent='Não foi possível atualizar o comparativo. '+(data?'A última consulta permanece visível.':'');error.classList.remove('hidden');}
-   finally{if(id===generation){loading=false;productivity.render();if(data){const context={years:PcpMulti.values(fields.Ano.value||data.ano),sourceVersion:String(data.ultima_atualizacao||'')+'|'+String(data.data_limite||'')};const warm=()=>{if(id===generation&&!loading)annualHistory.prefetch(context);};if(window.requestIdleCallback)requestIdleCallback(warm,{timeout:2000});else setTimeout(warm,250);}}}
+   finally{if(id===generation){loading=false;productivity.render();}}
   }
   document.getElementById('cgAtualizar').onclick=load;
   fields.Ano.onchange=fields.Mes.onchange=()=>{yieldDayFilter=null;fields.Dia.value='';load();};fields.Dia.onchange=fields.Unidade.onchange=fields.Grupo.onchange=render;document.getElementById('cgLimpar').onclick=()=>{yieldDayFilter=null;fields.Grupo.value=fields.Unidade.value=fields.Dia.value='';const period=referencePeriod();fields.Ano.value=period.year;fields.Mes.value=period.month;if(indicatorMode==='produtividade'){fields.Unidade.value='10';fields.SemanaCheia.checked=false;monthly.resetPosition();}load();};

@@ -56,3 +56,6 @@
 .cg-cond-dialog .cg-cond-summary:not([hidden]):has(>.cg-cond-composition){flex:0 0 auto;}
 .cg-cond-dialog .cg-cond-summary:has(>.cg-cond-composition)>.pcp-table-scroll{flex:0 0 auto;max-height:none;}
 .cg-cond-dialog .cg-cond-summary>.cg-cond-composition{flex:none;margin-top:12px!important;}
+
+.cg-cond-dialog .cg-cond-aligned-table{table-layout:fixed;width:100%;}
+.cg-cond-dialog .cg-cond-aligned-table th{white-space:normal;overflow-wrap:anywhere;}

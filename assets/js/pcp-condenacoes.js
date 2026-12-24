@@ -109,10 +109,24 @@ window.PcpCondenacoes=(()=>{
    }
    const total=kgByType.Total+kgByType.Parcial;
    const periodPercent=(kg,m)=>pct(r.totais_mensais[m]?.peso_vivo_kg>0?kg/r.totais_mensais[m].peso_vivo_kg:null);
-   const heads=['Tipo de condenação',...r.meses.map(m=>label(r,m)),'Peso condenado (kg)','Acumulado sobre peso vivo (%)','Participação no peso condenado (%)'];
-   const rows=['Total','Parcial'].map(tipo=>[tipo,...r.meses.map(m=>periodPercent(periodsByType[tipo][m]||0,m)),n(kgByType[tipo]),pct(r.peso_vivo_kg>0?kgByType[tipo]/r.peso_vivo_kg:null),pct(total>0?kgByType[tipo]/total:null)]);
-   rows.push(['TOTAL',...r.meses.map(m=>periodPercent((periodsByType.Total[m]||0)+(periodsByType.Parcial[m]||0),m)),n(total),pct(r.peso_vivo_kg>0?total/r.peso_vivo_kg:null),pct(total>0?1:null)]);
+   const heads=['Tipo de condenação',...r.meses.map(m=>label(r,m)),'Acumulado (%)','Peso (kg)','Participação (%)'];
+   const rows=['Total','Parcial'].map(tipo=>[tipo,...r.meses.map(m=>periodPercent(periodsByType[tipo][m]||0,m)),pct(r.peso_vivo_kg>0?kgByType[tipo]/r.peso_vivo_kg:null),n(kgByType[tipo]),pct(total>0?kgByType[tipo]/total:null)]);
+   rows.push(['TOTAL',...r.meses.map(m=>periodPercent((periodsByType.Total[m]||0)+(periodsByType.Parcial[m]||0),m)),pct(r.peso_vivo_kg>0?total/r.peso_vivo_kg:null),n(total),pct(total>0?1:null)]);
    const section=document.createElement('section');section.className='cg-cond-composition';section.style.marginTop='28px';section.innerHTML='<h3>Composição das condenações — Total e Parcial</h3><p class="cg-cond-note">Cada período mostra a contribuição de Total e Parcial sobre seu peso vivo. O acumulado considera os pesos de todo o recorte; a participação mostra a distribuição do peso condenado entre os dois tipos.</p><div class="pcp-table-scroll">'+table(heads,rows)+'</div>';section.querySelector('tbody tr:last-child')?.classList.add('cg-stops-total');summary.append(section);
+   const mainTable=summary.querySelector(':scope > .pcp-table-scroll > table'),compositionTable=section.querySelector('table');
+   if(mainTable){
+    const header=document.createElement('th');header.textContent='Participação (%)';mainTable.querySelector('thead tr').append(header);
+    mainTable.querySelectorAll('tbody tr').forEach(tr=>{
+     const weight=Number(tr.lastElementChild.textContent.replace(/\./g,'').replace(',','.'));
+     const cell=document.createElement('td');cell.textContent=pct(total>0?weight/total:null);tr.append(cell);
+    });
+    for(const current of [mainTable,compositionTable]){
+     const count=current.querySelectorAll('thead th').length,cols=document.createElement('colgroup');
+     for(let i=0;i<count;i++){const col=document.createElement('col');col.style.width=i===0?'24%':(76/(count-1))+'%';cols.append(col);}
+     current.prepend(cols);current.classList.add('cg-cond-aligned-table');
+    }
+   }
+
   }
   function renderGroups(r){const groups=new Map();for(const x of r.resumo){const key=JSON.stringify([x.grupo,...(splitType?[x.tipo]:[])]);let g=groups.get(key);if(!g){g={nome:x.grupo,tipo:x.tipo,kg:0,meses:{}};groups.set(key,g);}g.kg+=x.kg;for(const m of r.meses)g.meses[m]=(g.meses[m]||0)+(x.meses[m]?.kg||0);}const entries=[...groups.values()];const heads=['Grupo',...(splitType?['Tipo']:[]),...r.meses.map(m=>label(r,m)),'Acumulado (%)','Peso (kg)'];const rows=entries.map(g=>[g.nome,...(splitType?[g.tipo]:[]),...r.meses.map(m=>pct(r.totais_mensais[m]?.peso_vivo_kg>0?g.meses[m]/r.totais_mensais[m].peso_vivo_kg:null)),pct(r.peso_vivo_kg>0?g.kg/r.peso_vivo_kg:null),n(g.kg)]);rows.push(['TOTAL',...(splitType?['']:[]),...r.meses.map(m=>pct(r.totais_mensais[m]?.percentual)),pct(r.percentual),n(r.peso_condenado_kg)]);summary.innerHTML='<h3>Resumo por grupo</h3><p class="cg-cond-note">Clique no grupo para consultar suas condenações.</p><div class="pcp-table-scroll">'+table(heads,rows)+'</div>';entries.forEach((g,i)=>{const td=summary.querySelectorAll('tbody tr')[i].children[0],b=document.createElement('button');b.type='button';b.className='cg-stops-type';b.textContent=g.nome;b.onclick=()=>enterGroup(g.nome);td.replaceChildren(b);});summary.querySelector('tbody tr:last-child')?.classList.add('cg-stops-total');}
   const detailValues=d=>supplierDetail?[day(d.data),d.empresa,d.turno,supplierLabel(d),d.galpao,d.lote,d.tecnico,d.cidade,d.codigo,d.condenacao,d.tipo,n(d.ocorrencia),pct(d.percentual),n(d.peso_total),n(d.peso_pesagem)]:[d.empresa,supplierLabel(d),d.galpao,d.lote,pct(d.percentual),n(d.peso_total),n(d.peso_pesagem)];

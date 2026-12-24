@@ -51,3 +51,8 @@
 /* Estado selecionado do acumulado por técnico. */
 .cg-cond-actions .button[aria-pressed="true"]{background:#801427;color:#fff;border-color:#801427;}
 .cg-cond-actions .button[aria-pressed="true"]:hover{background:#681020;border-color:#681020;}
+
+/* Aproxima a composição do resumo, sem expandir a primeira tabela. */
+.cg-cond-dialog .cg-cond-summary:not([hidden]):has(>.cg-cond-composition){flex:0 0 auto;}
+.cg-cond-dialog .cg-cond-summary:has(>.cg-cond-composition)>.pcp-table-scroll{flex:0 0 auto;max-height:none;}
+.cg-cond-dialog .cg-cond-summary>.cg-cond-composition{flex:none;margin-top:12px!important;}

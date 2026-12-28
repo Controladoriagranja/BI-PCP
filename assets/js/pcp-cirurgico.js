@@ -546,7 +546,7 @@ window.PcpCirurgico=(()=>{
    rows=displayRows(rows);
    return rows.length?'<span class="cg-production-heads">'+rows.map(row=>{
     const rating=row._rating||productivityTargets.grade(row.empresa_codigo,row._days||[row],getHeads().metas||[],calendarUnit());
-    return '<span><span title="'+esc(row.empresa)+'">'+esc(headCompanyLabels[row.empresa_codigo]||row.empresa)+'</span><strong'+(rating.className?' class="'+rating.className+'" title="Meta: '+esc(formatHeads(rating.meta))+' aves"':'')+'>'+esc(formatHeads(row.quantidade_cabecas))+' <small>'+birdUnit(row.quantidade_cabecas)+'</small></strong>'+productivityReferenceMarkup(row.quantidade_cabecas,rating)+(showEfficiency?efficiencyMarkup(row)+productivityMeanMarkup(row.peso_medio,emptyZero&&getHeads().mediaStatus!=='error'):'')+(showWeight?productivityWeightMarkup(row.peso_vivo,emptyZero&&getHeads().pesoStatus!=='error'):'')+'</span>';
+    return '<span><span title="'+esc(row.empresa)+'">'+esc(headCompanyLabels[row.empresa_codigo]||row.empresa)+'</span><strong'+(rating.className?' class="'+rating.className+'" title="Meta: '+esc(formatHeads(rating.meta))+' aves"':'')+'>'+esc(formatHeads(row.quantidade_cabecas))+' <small>'+birdUnit(row.quantidade_cabecas)+'</small></strong>'+productivityReferenceMarkup(row.quantidade_cabecas,rating)+(showEfficiency?efficiencyMarkup(row)+productivityMeanMarkup(row.peso_medio,emptyZero&&getHeads().mediaStatus!=='error'&&getHeads().mediaStatus!=='loading'):'')+(showWeight?productivityWeightMarkup(row.peso_vivo,emptyZero&&getHeads().pesoStatus!=='error'&&getHeads().pesoStatus!=='loading'):'')+'</span>';
    }).join('')+'</span>':'<span class="cg-production-empty" aria-hidden="true">—</span>';
   }
   function efficiencyMarkup(row){
@@ -577,7 +577,7 @@ window.PcpCirurgico=(()=>{
    });
   }
   function totalCell(dates,kind,label){
-   const rows=displayRows(totals(dates)),emptyZero=getHeads().status==='ready'&&dates.some(date=>date&&date<=getHeads().limit&&PcpMulti.includes(fields.Dia.value,date)),weights=productivityHeaderWeights(rows,emptyZero&&getHeads().pesoStatus!=='error');
+   const rows=displayRows(totals(dates)),emptyZero=getHeads().status==='ready'&&dates.some(date=>date&&date<=getHeads().limit&&PcpMulti.includes(fields.Dia.value,date)),weights=productivityHeaderWeights(rows,emptyZero&&getHeads().pesoStatus!=='error'&&getHeads().pesoStatus!=='loading');
    return '<td class="cg-production-total" data-cg-total="'+kind+'" data-cg-label="'+esc(label)+'" aria-label="'+esc(label)+'">'+(weights&&rows.length===1?'<span class="cg-production-total-header">'+weights+'</span>':'')+headsMarkup(rows.map(row=>({...row,_effDates:dates.filter(date=>date&&PcpMulti.includes(fields.Dia.value,date)),_effKind:kind})),rows.length>1,emptyZero)+stopsMarkup(dates)+'</td>';
   }
   function displayRows(rows){
@@ -614,7 +614,7 @@ window.PcpCirurgico=(()=>{
     const date=new Date(selectedDay+'T00:00:00Z').toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}),rows=displayRows(dayHeads(selectedDay));
     detail.innerHTML='<header><h2>Detalhamento do dia · '+esc(date)+'</h2></header>'+(rows.length?'<dl class="cg-production-heads-detail">'+rows.map(row=>{
      const rating=row._rating||productivityTargets.grade(row.empresa_codigo,[row],getHeads().metas||[],calendarUnit());
-     return '<div><dt title="'+esc(row.empresa)+'">'+esc(headCompanyLabels[row.empresa_codigo]||row.empresa)+' · Aves</dt><dd><strong'+(rating.className?' class="'+rating.className+'"':'')+'>'+esc(formatHeads(row.quantidade_cabecas))+'</strong>'+productivityReferenceMarkup(row.quantidade_cabecas,rating)+productivityWeightMarkup(row.peso_vivo,getHeads().pesoStatus!=='error')+'</dd></div>';
+     return '<div><dt title="'+esc(row.empresa)+'">'+esc(headCompanyLabels[row.empresa_codigo]||row.empresa)+' · Aves</dt><dd><strong'+(rating.className?' class="'+rating.className+'"':'')+'>'+esc(formatHeads(row.quantidade_cabecas))+'</strong>'+productivityReferenceMarkup(row.quantidade_cabecas,rating)+productivityWeightMarkup(row.peso_vivo,getHeads().pesoStatus!=='error'&&getHeads().pesoStatus!=='loading')+'</dd></div>';
     }).join('')+'</dl><p class="cg-production-notice">Valores de aves por empresa e dia, conforme os registros da fonte.</p>':'<p class="cg-production-notice">'+esc(emptyMessage(selectedDay))+'</p>');
    }
    for(const button of monthsHost.querySelectorAll('[data-cg-day]'))button.setAttribute('aria-pressed',String(button.dataset.cgDay===selectedDay));
@@ -692,7 +692,8 @@ window.PcpCirurgico=(()=>{
    if(host.closest('[hidden]'))return;
    // O acumulado sempre mostra as duas empresas, sem o filtro Unidade / Turno do calendário.
    const data=getData(),months=periods(),units='',groupAllowed=PcpMulti.includes(fields.Grupo.value,'producao'),keys=['10','111'],sums=new Map(),dailyRows=new Map(),weights=new Map();
-   status.hidden=data.status!=='loading'&&data.status!=='error'&&data.turnosStatus!=='error';
+   const pendingSources=['mediaStatus','turnosMediaStatus','turnosPesoStatus','paradasStatus','pesoStatus','turnosStatus','targetsStatus'].some(key=>data[key]==='loading');
+   status.hidden=data.status!=='loading'&&data.status!=='error'&&data.turnosStatus!=='error'&&!pendingSources;
    if(data.status==='ready'&&groupAllowed&&data.limit){
     for(const row of data.rows){
      if(row.data>data.limit||row.quantidade_cabecas==null||!Number.isFinite(row.quantidade_cabecas))continue;
@@ -722,6 +723,7 @@ window.PcpCirurgico=(()=>{
     }
    }
    status.textContent=!groupAllowed?'Aves pertencem ao grupo Produção e perdas.':data.status==='loading'?'Consultando acumulados mensais…':data.status==='error'?'Não foi possível consultar o acumulado mensal. Clique em Produtividade para tentar novamente.':'Totais de aves por mês'+(data.limit?' · até '+data.limit.split('-').reverse().join('/')+' (D−1)':'')+'. Mês, Dia e Semana cheia não alteram esta tabela. Role verticalmente para consultar os meses de janeiro a dezembro.';
+   if(data.status==='ready'&&pendingSources)status.textContent='Dados recebidos disponíveis. Carregando os demais indicadores…';
    if(data.status==='ready'&&data.turnosStatus==='error')status.textContent='Não foi possível consultar os turnos da Ave Nova. Os totais consolidados permanecem disponíveis.';
    if(data.eficiencia?.status==='error'){status.hidden=false;status.textContent+=' '+data.eficiencia.error;}
    const signature=months.map(p=>p.year+'-'+p.month).join(','),reset=signature!==lastPeriods;lastPeriods=signature;
@@ -730,8 +732,8 @@ window.PcpCirurgico=(()=>{
     const entries=periods.map(period=>code+'|'+period),rows=entries.flatMap(key=>dailyRows.get(key)||[]);
     const sum=map=>{const values=entries.map(key=>map.get(key)).filter(Number.isFinite);return values.length?values.reduce((a,b)=>a+b,0):null;};
     const stops=productivityStopsPeriod(data,periods,code);
-    const meanRows=rows.filter(r=>r.quantidade_cabecas>0),meanValues=meanRows.map(r=>({count:r.quantidade_cabecas,mean:(['1','2'].includes(code)?data.turnosMedias:data.medias||[]).find(m=>m.data===r.data&&(['1','2'].includes(code)?m._turn===code:m.empresa_codigo===code))?.quantidade_cabecas})),meanCount=meanValues.reduce((n,r)=>n+r.count,0),mean=meanCount&&meanValues.every(r=>Number.isFinite(r.mean))?meanValues.reduce((n,r)=>n+r.mean*r.count,0)/meanCount:null;
-    const covered=data.status==='ready'&&groupAllowed&&data.limit&&(!['1','2'].includes(code)||data.turnosStatus!=='error')&&periods.some(period=>period+'-01'<=data.limit),value=sum(sums)??(covered?0:null);
+    const meanRows=rows.filter(r=>r.quantidade_cabecas>0),meanValues=meanRows.map(r=>({count:r.quantidade_cabecas,mean:(['1','2'].includes(code)?data.turnosMedias||[]:data.medias||[]).find(m=>m.data===r.data&&(['1','2'].includes(code)?m._turn===code:m.empresa_codigo===code))?.quantidade_cabecas})),meanCount=meanValues.reduce((n,r)=>n+r.count,0),mean=meanCount&&meanValues.every(r=>Number.isFinite(r.mean))?meanValues.reduce((n,r)=>n+r.mean*r.count,0)/meanCount:null;
+    const covered=data.status==='ready'&&groupAllowed&&data.limit&&(!['1','2'].includes(code)||data.turnosStatus!=='error'&&data.turnosStatus!=='loading')&&periods.some(period=>period+'-01'<=data.limit),value=sum(sums)??(covered?0:null);
 
     return {efficiency:['1','2'].includes(code)?undefined:productivityEfficiency.total(data.eficiencia?.rows,{companies:[code],periods,limit:data.limit}),value,weight:sum(weights),mean,stops,meanStatus:['1','2'].includes(code)?data.turnosMediaStatus:data.mediaStatus,weightStatus:['1','2'].includes(code)?data.turnosPesoStatus:data.pesoStatus,rating:covered?productivityTargets.grade(code==='1'||code==='2'?'10':code,rows,data.metas||[],code==='1'||code==='2'?code:units,{turnosRows:data.turnosRows,turnosStatus:data.turnosStatus,limit:data.limit}):productivityTargets.rating(0,null)};
    }
@@ -746,7 +748,7 @@ window.PcpCirurgico=(()=>{
    function cellMarkup({value,weight,mean,rating,stops,meanStatus,weightStatus,efficiency}){
     const quantity=value==null?'—':'<strong'+(rating.className?' class="'+rating.className+'" title="Meta: '+esc(rating.meta.toLocaleString('pt-BR'))+' aves"':'')+'>'+esc(value.toLocaleString('pt-BR',{maximumFractionDigits:6}))+'</strong> <small>'+(value===1?'ave':'aves')+'</small>';
     const stopsHTML=stops?.periods?.length?'<button type="button" class="cg-monthly-stops" data-cg-stop="'+stops.view+'" data-cg-date="'+stops.periods[0]+'" data-cg-monthly="true" data-cg-periods="'+stops.periods.join(',')+'" title="Ver resumo e ocorrências de paradas'+(stops.partial?' · Soma dos dados disponíveis; há períodos ou unidades sem valor informado.':'')+'"><span>Paradas (min)</span><strong'+(stops.minutes==null||!Number.isFinite(stops.target)?'':' class="'+(stops.minutes<=stops.target?'cg-prod-good':'cg-prod-bad')+'"')+'>'+esc(stops.minutes==null?'—':stops.minutes.toLocaleString('pt-BR')+' min')+'</strong></button>':'';
-    return productivityWeightMarkup(weight,Number.isFinite(value)&&weightStatus!=='error')+'<span class="cg-monthly-quantity">'+quantity+'</span>'+productivityReferenceMarkup(value,rating)+(efficiency===undefined?'':productivityEfficiency.markup(efficiency))+productivityMeanMarkup(mean,Number.isFinite(value)&&meanStatus!=='error')+stopsHTML;
+    return productivityWeightMarkup(weight,Number.isFinite(value)&&weightStatus!=='error'&&weightStatus!=='loading')+'<span class="cg-monthly-quantity">'+quantity+'</span>'+productivityReferenceMarkup(value,rating)+(efficiency===undefined?'':productivityEfficiency.markup(efficiency))+productivityMeanMarkup(mean,Number.isFinite(value)&&meanStatus!=='error'&&meanStatus!=='loading')+stopsHTML;
    }
    function cell(item,className='',label=''){
     return '<td data-cg-label="'+esc(label)+'"'+(className?' class="'+className+'"':'')+'>'+cellMarkup(item)+'</td>';
@@ -879,10 +881,16 @@ window.PcpCirurgico=(()=>{
    const periods=productivity.periods(),units=fields.Unidade.value,fullWeek=!!fields.SemanaCheia?.checked,key=JSON.stringify([periods,units,fullWeek,limit]);
    if(!force&&headsKey===key)return;
    headsKey=key;const id=++headsGeneration;headsController?.abort();headsController=new AbortController();
-   headsState={status:'loading',rows:[],limit};productivity.render();
+   headsState={status:'loading',rows:[],medias:[],metas:[],pesos:[],limit,mediaStatus:'loading',pesoStatus:'loading',targetsStatus:'loading'};productivity.render();
    try{
+    const observe=(promise,ready,failed)=>Promise.resolve(promise).then(value=>{if(id===headsGeneration){Object.assign(headsState,ready(value));productivity.render();}return value;},error=>{if(id===headsGeneration){Object.assign(headsState,failed);productivity.render();}throw error;});
     const evidenceUnits=selectedHeadCompanies(units).includes('10')?(selectedHeadCompanies(units).includes('111')?'10,111':'10'):units;
-    const [production,targets,weight,means]=await Promise.allSettled([productivityHeads.load(apiGet,periods,evidenceUnits,headsController.signal,fullWeek,limit),productivityTargets.load(apiGet,periods,headsController.signal,fullWeek,limit),productivityWeight.load(apiGet,periods,units,headsController.signal,fullWeek,limit),productivityHeads.load(apiGet,periods,units,headsController.signal,fullWeek,limit,'diario','Peso Médio')]);
+    const [production,targets,weight,means]=await Promise.allSettled([
+     observe(productivityHeads.load(apiGet,periods,evidenceUnits,headsController.signal,fullWeek,limit),rows=>{const turns=selectedHeadTurns(units,'10');return {status:'ready',rows:rows.map(row=>row.empresa_codigo==='10'&&turns.length===1?{...row,quantidade_cabecas:row.turnos?.[turns[0]]??0}:row)};},{status:'error',rows:[]}),
+     observe(productivityTargets.load(apiGet,periods,headsController.signal,fullWeek,limit),metas=>({metas,targetsStatus:'ready'}),{metas:[],targetsStatus:'error'}),
+     observe(productivityWeight.load(apiGet,periods,units,headsController.signal,fullWeek,limit),pesos=>({pesos,pesoStatus:'ready'}),{pesos:[],pesoStatus:'error'}),
+     observe(productivityHeads.load(apiGet,periods,units,headsController.signal,fullWeek,limit,'diario','Peso Médio'),medias=>({medias,mediaStatus:'ready'}),{medias:[],mediaStatus:'error'})
+    ]);
     if(production.status==='rejected')throw production.reason;
     if(id!==headsGeneration)return;
     const selectedTurn=selectedHeadTurns(units,'10'),rows=production.value.map(row=>row.empresa_codigo==='10'&&selectedTurn.length===1?{...row,quantidade_cabecas:row.turnos?.[selectedTurn[0]]??0}:row);
@@ -903,9 +911,10 @@ window.PcpCirurgico=(()=>{
    const periods=monthly.periods(),units='',key=JSON.stringify([periods,units,limit]);
    if(!force&&monthlyKey===key){monthly.render();return;}
    monthlyKey=key;const id=++monthlyGeneration;monthlyController?.abort();monthlyController=new AbortController();
-   monthlyState={status:'loading',rows:[],limit};monthly.render();
+   monthlyState={status:'loading',rows:[],medias:[],metas:[],pesos:[],turnosRows:[],turnosPesos:[],turnosMedias:[],paradas:[],paradasDias:[],limit,mediaStatus:'loading',turnosMediaStatus:'loading',turnosPesoStatus:'loading',paradasStatus:'loading',pesoStatus:'loading',turnosStatus:'loading',targetsStatus:'loading'};monthly.render();
    try{
-    const [production,targets,weight,turns,turnWeights,stops,means,turnMeans]=await Promise.allSettled([productivityHeads.load(apiGet,periods,units,monthlyController.signal,false,limit,'diario'),productivityTargets.load(apiGet,periods,monthlyController.signal,false,limit),productivityWeight.load(apiGet,periods,units,monthlyController.signal,false,limit,'diario'),productivityHeads.load(apiGet,periods,'10',monthlyController.signal,false,limit),productivityWeight.load(apiGet,periods,'10',monthlyController.signal,false,limit),apiGet('/api/pcp/comparativo/cirurgico-geral',{ano:[...new Set(periods.map(p=>p.year))].join(','),mes:'1,2,3,4,5,6,7,8,9,10,11,12'},{silent:true,signal:monthlyController.signal}),productivityHeads.load(apiGet,periods,units,monthlyController.signal,false,limit,'diario','Peso Médio'),Promise.all(['1','2'].map(async turn=>(await productivityHeads.load(apiGet,periods,turn,monthlyController.signal,false,limit,'diario','Peso Médio')).map(row=>({...row,_turn:turn})))).then(rows=>rows.flat())]);
+    const observe=(promise,ready,failed)=>Promise.resolve(promise).then(value=>{if(id===monthlyGeneration){Object.assign(monthlyState,ready(value));monthly.render();}return value;},error=>{if(id===monthlyGeneration){Object.assign(monthlyState,failed);monthly.render();}throw error;});
+    const [production,targets,weight,turns,turnWeights,stops,means,turnMeans]=await Promise.allSettled([observe(productivityHeads.load(apiGet,periods,units,monthlyController.signal,false,limit,'diario'),rows=>({status:'ready',rows}),{status:'error',rows:[]}),observe(productivityTargets.load(apiGet,periods,monthlyController.signal,false,limit),metas=>({metas,targetsStatus:'ready'}),{metas:[],targetsStatus:'error'}),observe(productivityWeight.load(apiGet,periods,units,monthlyController.signal,false,limit,'diario'),pesos=>({pesos,pesoStatus:'ready'}),{pesos:[],pesoStatus:'error'}),observe(productivityHeads.load(apiGet,periods,'10',monthlyController.signal,false,limit),turnosRows=>({turnosRows,turnosStatus:'ready'}),{turnosRows:[],turnosStatus:'error'}),observe(productivityWeight.load(apiGet,periods,'10',monthlyController.signal,false,limit),turnosPesos=>({turnosPesos,turnosPesoStatus:'ready'}),{turnosPesos:[],turnosPesoStatus:'error'}),observe(apiGet('/api/pcp/comparativo/cirurgico-geral',{ano:[...new Set(periods.map(p=>p.year))].join(','),mes:'1,2,3,4,5,6,7,8,9,10,11,12'},{silent:true,signal:monthlyController.signal}),value=>({paradas:value.mensal,paradasDias:value.dias||[],paradasStatus:'ready'}),{paradas:[],paradasDias:[],paradasStatus:'error'}),observe(productivityHeads.load(apiGet,periods,units,monthlyController.signal,false,limit,'diario','Peso Médio'),medias=>({medias,mediaStatus:'ready'}),{medias:[],mediaStatus:'error'}),observe(Promise.all(['1','2'].map(async turn=>(await productivityHeads.load(apiGet,periods,turn,monthlyController.signal,false,limit,'diario','Peso Médio')).map(row=>({...row,_turn:turn})))).then(rows=>rows.flat()),turnosMedias=>({turnosMedias,turnosMediaStatus:'ready'}),{turnosMedias:[],turnosMediaStatus:'error'})]);
     if(production.status==='rejected')throw production.reason;
     if(id!==monthlyGeneration)return;
     monthlyState={status:'ready',mediaStatus:means.status==='fulfilled'?'ready':'error',turnosMediaStatus:turnMeans.status==='fulfilled'?'ready':'error',turnosPesoStatus:turnWeights.status==='fulfilled'?'ready':'error',paradasStatus:stops.status==='fulfilled'?'ready':'error',medias:means.status==='fulfilled'?means.value:[],turnosMedias:turnMeans.status==='fulfilled'?turnMeans.value:[],paradas:stops.status==='fulfilled'?stops.value.mensal:[],paradasDias:stops.status==='fulfilled'?(stops.value.dias||[]):[],rows:production.value,metas:targets.status==='fulfilled'?targets.value:[],pesos:weight.status==='fulfilled'?weight.value:[],pesoStatus:weight.status==='fulfilled'?'ready':'error',turnosRows:turns.status==='fulfilled'?turns.value:[],turnosPesos:turnWeights.status==='fulfilled'?turnWeights.value:[],turnosStatus:turns.status==='fulfilled'?'ready':'error',limit};

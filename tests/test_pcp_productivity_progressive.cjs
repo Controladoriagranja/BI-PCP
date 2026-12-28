@@ -1,0 +1,25 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../assets/js/pcp-cirurgico.js'),'utf8');
+const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const rows=[{data:'2026-01-02',empresa_codigo:'111',quantidade_cabecas:120}];
+const PcpMulti={includes:()=>true};
+const abort=class{constructor(){this.signal={aborted:false};}abort(){this.signal.aborted=true;}};
+(async()=>{
+ const production=deferred(),weight=deferred(),targets=deferred();let renders=0;
+ const state={indicatorMode:'produtividade',data:{data_limite:'2026-12-27'},fields:{Unidade:{value:'111'},SemanaCheia:{checked:false}},headsKey:'',headsGeneration:0,headsController:null,headsState:{},refreshEfficiency(){},selectedHeadCompanies:()=>['111'],selectedHeadTurns:()=>[],productivity:{periods:()=>[{year:2026,month:1}],render(){renders++;}},AbortController:abort,apiGet(){},productivityHeads:{load:(get,p,u,s,f,l,total,metric)=>metric?Promise.resolve([]):production.promise},productivityWeight:{load:()=>weight.promise},productivityTargets:{load:()=>targets.promise}};
+ vm.runInNewContext(source.slice(source.indexOf('  async function refreshHeads('),source.indexOf('  async function refreshMonthly(')),state);
+ const done=state.refreshHeads();production.resolve(rows);await tick();
+ assert.equal(state.headsState.status,'ready');assert.equal(state.headsState.rows[0].quantidade_cabecas,120);assert.equal(state.headsState.pesoStatus,'loading');assert.ok(renders>1);
+ targets.reject(new Error('Metas lentas/indisponiveis'));await tick();assert.equal(state.headsState.rows.length,1,'Falha complementar nao apaga aves');
+ weight.resolve([{...rows[0],peso_vivo:360}]);await done;assert.equal(state.headsState.pesos[0].peso_vivo,360);
+ const monthlyProduction=deferred(),stops=deferred(),monthlyWeight=deferred();
+ const monthly={indicatorMode:'produtividade',data:{data_limite:'2026-12-27'},fields:{Grupo:{value:''}},PcpMulti,monthlyKey:'',monthlyGeneration:0,monthlyController:null,monthlyState:{},refreshEfficiency(){},monthly:{periods:()=>[{year:2026,month:1}],render(){}},AbortController:abort,apiGet:()=>stops.promise,productivityHeads:{load:(get,p,u,s,f,l,total,metric)=>metric||u==='10'?Promise.resolve([]):monthlyProduction.promise},productivityWeight:{load:()=>monthlyWeight.promise},productivityTargets:{load:async()=>[]}};
+ vm.runInNewContext(source.slice(source.indexOf('  async function refreshMonthly('),source.indexOf('  const dialog=')),monthly);
+ const monthlyDone=monthly.refreshMonthly();monthlyProduction.resolve(rows);await tick();
+ assert.equal(monthly.monthlyState.status,'ready');assert.equal(monthly.monthlyState.rows[0].quantidade_cabecas,120);assert.equal(monthly.monthlyState.paradasStatus,'loading');
+ monthlyWeight.resolve([]);await tick();assert.equal(monthly.monthlyState.pesoStatus,'ready');assert.equal(monthly.monthlyState.paradasStatus,'loading');
+ stops.resolve({mensal:[],dias:[]});await monthlyDone;assert.equal(monthly.monthlyState.paradasStatus,'ready');
+ console.log('OK: calendario e mensal exibem aves antes de pesos/metas/paradas; falha complementar preserva dados ja recebidos.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

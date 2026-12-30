@@ -8,6 +8,7 @@
     const current = document.body.dataset.page || "";
 
     const items = [
+    {"id":"custo-transformacao","label":"Custo de Transformação","href":"custo-transformacao.html"},
     {
         "id": "desempenho",
         "label": "Visão Geral",

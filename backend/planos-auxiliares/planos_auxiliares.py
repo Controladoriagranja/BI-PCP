@@ -1,6 +1,10 @@
 from pathlib import Path
 import re,json,hashlib
-from decimal import Decimal
+from decimal import Decimal,ROUND_HALF_UP
+from datetime import datetime
+from zoneinfo import ZoneInfo
+def closed(period):return period < datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m")
+def cents(v):return v.quantize(Decimal("0.01"),rounding=ROUND_HALF_UP)
 
 def money(s):
  s=re.sub(r"\s+","",s);negative=s.startswith('(');s=s.strip('()');return Decimal(s.replace('.','').replace(',','.'))*(-1 if negative else 1)
@@ -45,9 +49,8 @@ def create_router(banco):
   if not r:return {'ok':True,'disponivel':False,'mensagem':'Plano ainda em coleta para esta unidade e período.'}
   d=r['dados'];rows=[{**x,'valor':x['valores'][periodo]}for x in d['detalhes']];soma=sum((Decimal(x['valor'])for x in rows),Decimal(0));total=Decimal(d['totais'][periodo]);geral=Decimal(d['total_geral'][periodo]);valor=Decimal(cost['valor'])if cost and cost['valor'] is not None else None
   warnings=[]
-  if soma!=total:warnings.append('Soma dos lançamentos diferente do total do plano.')
-  if geral!=total:warnings.append('TOTAL GERAL do arquivo diferente do total do plano. Quadros adicionais preservados na origem, sem somar apresentações repetidas.')
-  if valor is not None and valor!=total:warnings.append('Plano Auxiliar diferente do custo: revisar e atualizar o Plano Auxiliar no Agrosys.')
+  if closed(periodo) and cents(soma)!=cents(total):warnings.append('Soma dos lançamentos diferente do total do plano.')
+  if closed(periodo) and valor is not None and cents(valor)!=cents(total):warnings.append('Plano Auxiliar diferente do custo: revisar e atualizar o Plano Auxiliar no Agrosys.')
   return dict(ok=True,disponivel=True,unidade=unidade,plano=plano,periodo=periodo,dados=rows,soma=str(soma),total_plano=str(total),total_geral=str(geral),custo=str(valor)if valor is not None else None,diferenca=str(total-valor)if valor is not None else None,avisos=warnings,processo=d['processo'],carregado_em=r['carregado_em'].isoformat())
  @router.get('/avisos-planos-auxiliares')
  def warnings(request:Request):
@@ -60,6 +63,6 @@ def create_router(banco):
    d=doc['dados']
    for period,raw in d['totais'].items():
     total=Decimal(raw);general=Decimal(d['total_geral'][period]);soma=sum((Decimal(x['valores'][period])for x in d['detalhes']),Decimal(0));rawcost=lookup.get((doc['unidade'],period),{}).get(doc['plano']);cost=Decimal(str(rawcost))if rawcost is not None else None
-    if soma!=total or general!=total or (cost is not None and total!=cost):out.append(dict(unidade=doc['unidade'],plano=doc['plano'],periodo=period,soma=str(soma),total_plano=str(total),total_geral=str(general),custo=str(cost)if cost is not None else None,diferenca=str(total-cost)if cost is not None else None))
+    if closed(period) and cost is not None and cents(total)!=cents(cost):out.append(dict(unidade=doc['unidade'],plano=doc['plano'],periodo=period,soma=str(soma),total_plano=str(total),total_geral=str(general),custo=str(cost)if cost is not None else None,diferenca=str(total-cost)if cost is not None else None))
   return {'ok':True,'avisos':out}
  return router

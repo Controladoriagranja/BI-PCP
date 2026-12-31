@@ -49,4 +49,17 @@ def create_router(banco):
   if geral!=total:warnings.append('TOTAL GERAL do arquivo diferente do total do plano. Quadros adicionais preservados na origem, sem somar apresentações repetidas.')
   if valor is not None and valor!=total:warnings.append('Plano Auxiliar diferente do custo: revisar e atualizar o Plano Auxiliar no Agrosys.')
   return dict(ok=True,disponivel=True,unidade=unidade,plano=plano,periodo=periodo,dados=rows,soma=str(soma),total_plano=str(total),total_geral=str(geral),custo=str(valor)if valor is not None else None,diferenca=str(total-valor)if valor is not None else None,avisos=warnings,processo=d['processo'],carregado_em=r['carregado_em'].isoformat())
+ @router.get('/avisos-planos-auxiliares')
+ def warnings(request:Request):
+  if not acesso_autorizado(request):raise HTTPException(403,'Abra pelo portal para validar sua sessão.')
+  with banco() as c:
+   docs=c.execute("SELECT DISTINCT ON(unidade,plano) unidade,plano,dados FROM pcp.planos_auxiliares_documentos ORDER BY unidade,plano,referencia DESC,carregado_em DESC").fetchall()
+   costs=c.execute("SELECT unidade,mes,custos FROM pcp.custo_transformacao_mensal").fetchall()
+  lookup={(r['unidade'],r['mes'].strftime('%Y-%m')):r['custos'] for r in costs};out=[]
+  for doc in docs:
+   d=doc['dados']
+   for period,raw in d['totais'].items():
+    total=Decimal(raw);general=Decimal(d['total_geral'][period]);soma=sum((Decimal(x['valores'][period])for x in d['detalhes']),Decimal(0));rawcost=lookup.get((doc['unidade'],period),{}).get(doc['plano']);cost=Decimal(str(rawcost))if rawcost is not None else None
+    if soma!=total or general!=total or (cost is not None and total!=cost):out.append(dict(unidade=doc['unidade'],plano=doc['plano'],periodo=period,soma=str(soma),total_plano=str(total),total_geral=str(general),custo=str(cost)if cost is not None else None,diferenca=str(total-cost)if cost is not None else None))
+  return {'ok':True,'avisos':out}
  return router
